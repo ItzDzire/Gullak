@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gullak · Everyday expenses</title>
-<link rel="stylesheet" href="./style.css?v=7">
+<link rel="stylesheet" href="./style.css?v=8">
 <script defer src="./vendor/supabase-2.121.0.js"></script>
 <script defer src="./config.js?v=6"></script>
-<script defer src="./app.js?v=gullak7"></script>
+<script defer src="./app.js?v=gullak8"></script>
 </head>
 <body>
 <header><a class="brand" href="#home"><span>₹</span>Gullak</a>
 <nav><a href="#source">&lt;/&gt; Source code</a><a id="logout" href="#logout" hidden>Sign out</a></nav></header>
-<main id="root">
+<svg class="toran" viewBox="0 0 400 78" aria-hidden="true" stroke="#163039" stroke-width="2.5"><path d="M0 4Q200 92 400 4" fill="none"/><g transform="translate(15.384615384615385 10.50887573964497) rotate(22.153846153846153)"><path fill="#ff633b" d="M-13 0H13L0 25Z"/></g><g transform="translate(46.15384615384615 21.96449704142012) rotate(18.46153846153846)"><path fill="#098875" d="M-13 0H13L0 25Z"/></g><g transform="translate(76.92307692307693 31.337278106508876) rotate(14.769230769230768)"><path fill="#fff4d2" d="M-13 0H13L0 25Z"/></g><g transform="translate(107.6923076923077 38.62721893491124) rotate(11.076923076923077)"><path fill="#f5869e" d="M-13 0H13L0 25Z"/></g><g transform="translate(138.46153846153845 43.83431952662722) rotate(7.384615384615387)"><path fill="#ff633b" d="M-13 0H13L0 25Z"/></g><g transform="translate(169.23076923076923 46.9585798816568) rotate(3.6923076923076934)"><path fill="#098875" d="M-13 0H13L0 25Z"/></g><g transform="translate(200 48) rotate(0)"><path fill="#fff4d2" d="M-13 0H13L0 25Z"/></g><g transform="translate(230.76923076923075 46.95857988165681) rotate(-3.69230769230769)"><path fill="#f5869e" d="M-13 0H13L0 25Z"/></g><g transform="translate(261.53846153846155 43.83431952662722) rotate(-7.384615384615387)"><path fill="#ff633b" d="M-13 0H13L0 25Z"/></g><g transform="translate(292.30769230769226 38.62721893491125) rotate(-11.076923076923073)"><path fill="#098875" d="M-13 0H13L0 25Z"/></g><g transform="translate(323.0769230769231 31.337278106508876) rotate(-14.769230769230774)"><path fill="#fff4d2" d="M-13 0H13L0 25Z"/></g><g transform="translate(353.8461538461538 21.96449704142012) rotate(-18.46153846153846)"><path fill="#f5869e" d="M-13 0H13L0 25Z"/></g><g transform="translate(384.61538461538464 10.508875739644967) rotate(-22.153846153846153)"><path fill="#ff633b" d="M-13 0H13L0 25Z"/></g></svg><main id="root">
 <div class="login">
 <section class="intro">
-<small>✦ &nbsp; खर्च का हिसाब</small>
+<small>★ &nbsp; खर्च का हिसाब</small>
 <h1 lang="hi-Latn">Thoda udaao, <br><em>thoda bachaao.</em></h1>
-<p>Track your daily chai, split the weekend bill and see where your rupees go.</p>
+<p>From cutting chai to Goa trips, track your spends and split bills with your gang.</p>
 </section>
 <section class="signin">
 <svg class="pot" viewBox="0 0 140 112" aria-hidden="true" fill="none" stroke-linecap="round"><ellipse cx="70" cy="103" rx="49" ry="5" fill="#eed8b4"/><g stroke="#823b22" stroke-width="2.3"><path fill="#b74625" d="M42 95h56v7H42z"/><path fill="#eb7944" d="M50 37C12 51 17 89 48 98h44c31-9 36-47-2-61Z"/><rect x="44" y="32" width="52" height="9" rx="4" fill="#fcac5d"/><path d="M58 35h24" stroke-width="4"/><circle cx="70" cy="15" r="13" fill="#ffcb54"/></g><text x="70" y="21" text-anchor="middle" fill="#75331a" font-size="17" font-weight="bold">₹</text><path d="M29 59q41 14 82 0M28 78q42 17 84 0" stroke="#fff1c6" stroke-width="3"/><path d="M29 68l10 8 9-5 10 9 12-6 12 6 10-9 9 5 10-8" stroke="#873c24" stroke-width="3"/><path stroke="#db8126" stroke-width="3" d="M19 27v14m-7-7h14m88-12v10m-5-5h10M6 58h6m-3-3v6m117-6h8m-4-4v8"/></svg>
 <h2>Namaste!</h2>
-<p>Sign in to Gullak</p>
+<p>Sign in to your Gullak</p>
 <button id="google"><span class="googleMark" aria-hidden="true">G</span>Continue with Google</button>
 <div class="or">or</div><div class="line"><button id="email">Email ID</button><button id="phone" disabled>Mobile <span class="soon">Coming soon</span></button></div>
 <form id="auth"><label id="caption" for="identity">Email ID</label><input type="email" id="identity" autocomplete="email" required placeholder="you@example.com">
@@ -31,5 +31,41 @@
 </section>
 </div>
 </main>
-<div class="city" aria-hidden="true"><svg class="patang" viewBox="0 0 80 132" fill="none"><path d="M40 66Q72 90 39 99T25 130" stroke="#805531" stroke-width="1.6"/><path d="M40 3L77 35 40 70 3 35Z" fill="#db5a36"/><path d="M3 35Q40 11 77 35L40 3Z" fill="#fbb541"/><path d="M40 3V70M3 35Q40 11 77 35" stroke="#ffeec7" stroke-width="2"/><path d="M40 63L28 78H52Z" fill="#db5a36"/><circle cx="40" cy="41" r="7" fill="#ffdd91"/></svg><svg class="patang" viewBox="0 0 80 132" fill="none"><path d="M40 66Q72 90 39 99T25 130" stroke="#805531" stroke-width="1.6"/><path d="M40 3L77 35 40 70 3 35Z" fill="#167366"/><path d="M3 35Q40 11 77 35L40 3Z" fill="#fbb541"/><path d="M40 3V70M3 35Q40 11 77 35" stroke="#ffeec7" stroke-width="2"/><path d="M40 63L28 78H52Z" fill="#167366"/><circle cx="40" cy="41" r="7" fill="#ffdd91"/></svg></div>
+<div class="city" aria-hidden="true"><svg class="bazaar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 305" aria-hidden="true" stroke="#132f36" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<g id="arch"><path fill="#fff3c8" d="M0 41V17Q0 9 8 9Q8 4 15 0Q22 4 22 9Q30 9 30 17V41Z"/><path d="M6 41V21Q6 15 15 10Q24 15 24 21V41" fill="#184b50"/></g>
+<g id="tower"><path fill="#f47d68" d="M0 50h94v202H0z"/><path d="M0 48Q0 25 32 18L47 6L62 18Q94 25 94 48Z" fill="#e75237"/><path d="M47 0v9M19 47Q19 25 47 9Q75 25 75 47" fill="#ff9b67"/><path d="M-5 48H99v8H-5zM-3 116H97v7H-3zM-3 182H97v7H-3z" fill="#ffda83"/><use href="#arch" x="10" y="66"/><use href="#arch" x="54" y="66"/><use href="#arch" x="10" y="132"/><use href="#arch" x="54" y="132"/><use href="#arch" x="10" y="198"/><use href="#arch" x="54" y="198"/></g>
+<g id="tree"><path fill="#29957a" d="M-35 30C-90 20-62-37-39-33C-35-89 27-78 30-42C83-47 70 36 35 34Z"/><path d="M0-40V92M-34-9L0 19 31-16" stroke-width="6" fill="none"/></g>
+<g id="wheel"><circle r="19" fill="#172d36"/><circle r="11" fill="#fff1c7"/><circle r="4" fill="#cf6136"/></g>
+<g id="chai"><path fill="#06836b" d="M0 40H208V180H0Z"/><path fill="#17353b" d="M14 51H193V121H14Z"/><rect x="10" width="188" height="39" rx="5" fill="#ffcc43"/><text x="104" y="28" text-anchor="middle" stroke="none" font-family="Georgia" font-size="25" font-weight="bold" fill="#132f36">CHAI WALA</text>
+<path transform="translate(-6 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#f75c35"/><path transform="translate(16 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#fff2c8"/><path transform="translate(38 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#f75c35"/><path transform="translate(60 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#fff2c8"/><path transform="translate(82 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#f75c35"/><path transform="translate(104 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#fff2c8"/><path transform="translate(126 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#f75c35"/><path transform="translate(148 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#fff2c8"/><path transform="translate(170 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#f75c35"/><path transform="translate(192 38)" d="M0 0H22V26a11 11 0 0 1-22 0Z" fill="#fff2c8"/>
+<path fill="#ffbd49" d="M-6 116H214v9H-6Z"/><path fill="#a5dad0" d="M27 116l-11-18 14 6Q32 89 47 94C70 87 71 105 65 116Z"/><path d="M65 103Q90 84 70 112M35 92h24m-12-5v5" fill="none" stroke="#ffddb2"/>
+<path fill="#f7be4c" d="M100 100h17l-3 15h-11Z"/><path fill="#f7be4c" d="M125 100h17l-3 15h-11Z"/><path fill="#f7be4c" d="M150 100h17l-3 15h-11Z"/>
+<path d="M5 156H203" stroke="#ffce6a" stroke-width="12" stroke-dasharray="3 15"/>
+</g></defs>
+<circle cx="355" cy="151" r="106" fill="#ff8745" stroke="none"/>
+<g stroke="none" fill="#f6aa4d"><rect x="0" y="124" width="49" height="160" rx="3"/><rect x="46" y="169" width="49" height="160" rx="3"/><rect x="92" y="104" width="49" height="160" rx="3"/><rect x="138" y="88" width="49" height="160" rx="3"/><rect x="184" y="161" width="49" height="160" rx="3"/><rect x="230" y="143" width="49" height="160" rx="3"/><rect x="276" y="79" width="49" height="160" rx="3"/><rect x="322" y="126" width="49" height="160" rx="3"/><rect x="368" y="168" width="49" height="160" rx="3"/><rect x="414" y="102" width="49" height="160" rx="3"/><rect x="460" y="89" width="49" height="160" rx="3"/><rect x="506" y="161" width="49" height="160" rx="3"/><rect x="552" y="142" width="49" height="160" rx="3"/><rect x="598" y="79" width="49" height="160" rx="3"/><rect x="644" y="127" width="49" height="160" rx="3"/><rect x="690" y="168" width="49" height="160" rx="3"/><rect x="736" y="101" width="49" height="160" rx="3"/><rect x="782" y="90" width="49" height="160" rx="3"/><rect x="828" y="162" width="49" height="160" rx="3"/><rect x="874" y="140" width="49" height="160" rx="3"/><rect x="920" y="78" width="49" height="160" rx="3"/><rect x="966" y="129" width="49" height="160" rx="3"/><rect x="1012" y="168" width="49" height="160" rx="3"/><rect x="1058" y="100" width="49" height="160" rx="3"/><rect x="1104" y="92" width="49" height="160" rx="3"/><rect x="1150" y="163" width="49" height="160" rx="3"/><rect x="1196" y="139" width="49" height="160" rx="3"/><rect x="1242" y="78" width="49" height="160" rx="3"/><rect x="1288" y="130" width="49" height="160" rx="3"/><rect x="1334" y="167" width="49" height="160" rx="3"/><rect x="1380" y="98" width="49" height="160" rx="3"/><rect x="1426" y="93" width="49" height="160" rx="3"/></g>
+<path d="M220 69q14-4 22 7 2-13 17-16m19-27q12-3 18 5 4-11 16-12M475 61q10-5 21 4 2-10 12-11" fill="none" stroke-width="4"/>
+<use href="#tower" x="586" y="123"/><use href="#tower" x="680" y="84"/><use href="#tower" x="774" y="137"/>
+<path fill="#ee9661" d="M855 158h410v100H855Z"/>
+<use href="#arch" x="870" y="177"/><use href="#arch" x="913" y="177"/><use href="#arch" x="956" y="177"/><use href="#arch" x="999" y="177"/><use href="#arch" x="1042" y="177"/><use href="#arch" x="1085" y="177"/><use href="#arch" x="1128" y="177"/><use href="#arch" x="1171" y="177"/><use href="#arch" x="1214" y="177"/>
+<use href="#tower" x="1234" y="103"/><use href="#tower" x="1328" y="46"/><use href="#tower" x="1422" y="103"/>
+<use href="#tree" x="215" y="176"/><use href="#tree" x="535" y="194"/><use href="#tree" x="1168" y="191"/><use href="#tree" x="1435" y="184"/>
+<use href="#chai" x="-14" y="72"/>
+<path fill="#18424a" d="M-4 233H1445V310H-4Z"/><path d="M0 244H1440" stroke="#fff1b6" stroke-dasharray="48 43" stroke-width="5"/>
+<path d="M0 292H1440" stroke="#ffc33f" stroke-width="4"/>
+<g class="ride"><g transform="translate(304 118)">
+<ellipse cx="106" cy="151" rx="115" ry="6" fill="#102f37" stroke="none"/>
+<use href="#wheel" x="37" y="132"/><use href="#wheel" x="170" y="132"/>
+<g class="cab"><path d="M4 79V23Q4 4 29 4H123Q146 5 156 24L176 80Z" fill="#ffbf22"/>
+<path d="M10 34H48V76H10ZM56 34H92V92H56ZM102 34H132L146 92H102Z" fill="#163940"/>
+<path d="M8 76H51V111H96V76H178L191 110 178 121H151Q130 120 131 134H63Q55 105 32 109Q13 111 11 128H0V81Z" fill="#11a47e"/>
+<path d="M143 32H159L176 75H152Z" fill="#bce7d6"/><path d="M13 40H42V65H13Z" fill="#99d8c7"/>
+<path d="M9 91H45M8 99H40M109 88H138" stroke="#ffce49" stroke-width="4"/>
+<path d="M140 122Q170 88 202 122Z" fill="#ffbd2e"/><rect x="175" y="84" width="15" height="16" rx="5" fill="#ffefd2"/>
+<path d="M169 49l13-9" stroke-width="4"/><rect x="178" y="31" width="9" height="15" rx="4" fill="#102f37"/>
+<rect x="92" y="-4" width="33" height="11" rx="4" fill="#ffefbd"/>
+<path d="M72 94H88V104H68Q61 104 61 96V74H72Z" fill="#dc6542"/>
+<path d="M-12 81H-38M-9 95H-51M-15 109H-26" stroke="#fff4c6" stroke-width="5"/>
+</g></g></g></svg><svg class="patang" viewBox="0 0 80 132" fill="none"><path d="M40 66Q72 90 39 99T25 130" stroke="#805531" stroke-width="1.6"/><path d="M40 3L77 35 40 70 3 35Z" fill="#db5a36"/><path d="M3 35Q40 11 77 35L40 3Z" fill="#fbb541"/><path d="M40 3V70M3 35Q40 11 77 35" stroke="#ffeec7" stroke-width="2"/><path d="M40 63L28 78H52Z" fill="#db5a36"/><circle cx="40" cy="41" r="7" fill="#ffdd91"/></svg><svg class="patang" viewBox="0 0 80 132" fill="none"><path d="M40 66Q72 90 39 99T25 130" stroke="#805531" stroke-width="1.6"/><path d="M40 3L77 35 40 70 3 35Z" fill="#167366"/><path d="M3 35Q40 11 77 35L40 3Z" fill="#fbb541"/><path d="M40 3V70M3 35Q40 11 77 35" stroke="#ffeec7" stroke-width="2"/><path d="M40 63L28 78H52Z" fill="#167366"/><circle cx="40" cy="41" r="7" fill="#ffdd91"/></svg></div>
 </body></html>
