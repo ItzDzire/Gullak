@@ -195,6 +195,7 @@ async function start(){
   if(!['/home','/groups','/personal','/profile'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
   current=session.user
+  privateView()
   const profileLink=document.createElement('a')
   profileLink.href='#profile'
   profileLink.id='profile-link'
@@ -460,6 +461,28 @@ for(const row of [["Good morning", "सुप्रभात", "Morning, boss"],
 ["Theme", "रंग चुनें", "Rang chuno"],
 ["Month", "महीना", "Mahina"],
 ["Loading expenses…", "खर्च खुल रहे हैं…", "Hisaab aa raha hai…"]])words.set(row[0],row)
+for(const row of [["Install", "इंस्टॉल करें", "Install karo"],
+["Install Gullak", "गुल्लक इंस्टॉल करें", "Gullak install karo"],
+["Hide amounts", "रकम छुपाएँ", "Paisa chhupao"],
+["Show amounts", "रकम दिखाएँ", "Paisa dikhao"],
+["Income", "कमाई", "Paisa aaya"],
+["Monthly overview", "महीने का हिसाब", "Mahine ka scene"],
+["Net balance", "कमाई घटा खर्च", "Kitna bacha"],
+["Last six months", "पिछले छह महीने", "Pichhle 6 mahine"],
+["Spending by category", "श्रेणी के हिसाब से खर्च", "Paisa kidhar gaya?"],
+["No expenses this month.", "इस महीने कोई खर्च नहीं।", "Is mahine kharcha zero!"],
+["＋ Add income", "＋ कमाई जोड़ें", "＋ Kamai daalo"],
+["Income source", "कमाई का ज़रिया", "Paisa kahaan se aaya?"],
+["Salary, freelance, stipend", "वेतन, काम, वज़ीफ़ा", "Salary, stipend ya pocket money"],
+["Save income", "कमाई सहेजें", "Kamai save karo"],
+["Delete this income?", "यह कमाई हटाएँ?", "Ye kamai hata dein?"],
+["Tap Gullak", "गुल्लक को छुएँ", "Gullak ko tap karo"],
+["Every coin counts!", "एक-एक सिक्का काम का है!", "Chillar bhi kaam ki hai, bhidu!"],
+["Got a goal? Start small.", "थोड़ी-थोड़ी बचत से शुरू करो।", "Thoda thoda jod, boss!"],
+["Tea break, boss?", "कटिंग चाय हो जाए?", "Cutting chai ho jaaye?"],
+["Check your monthly balance.", "महीने का हिसाब देखो।", "Mahine ka hisaab dekha?"],
+["Over your budget this month.", "महीने का बजट पार हो गया।", "Budget paar, bhidu!"],
+["You hit your savings goal!", "बचत का लक्ष्य पूरा!", "Goal poora, jhakaas!"]])words.set(row[0],row)
 const languages=['en-IN','hi','hi-Latn']
 let locale=2
 try{const saved=languages.indexOf(localStorage.getItem('gullak-language'));if(saved>=0)locale=saved}catch{}
@@ -512,6 +535,7 @@ function applyLocale(){
   picker.setAttribute('aria-label',chooseText('Language','भाषा','Language chuno'))
   document.title='Gullak · '+chooseText('Everyday expenses','रोज़ का खर्च','Roz ka kharcha')
   localize(document.body)
+  if(document.body.classList.contains('masked'))root.dispatchEvent(new Event('remask'))
   setMotion()
 }
 picker.onchange=()=>{
@@ -564,6 +588,7 @@ document.addEventListener('click',event=>{
   setTimeout(()=>burst.remove(),600)
 },true)
 setupPlus()
+setupApp()
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
@@ -573,6 +598,7 @@ if (path === '/home') {
     '<section><small><span lang="hi">अपनी जेब</span> · PRIVATE</small><h3>Personal spending</h3><p><span class="bol" lang="hi">समोसे में गया या सफ़र में?</span> Track your daily spending by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
     '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
   welcome()
+  mascotAction()
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -814,7 +840,9 @@ function showGroups({groups,members,rows,events=[],allocations={},names={}}){
 
 function render(data,month) {
   if(group) return showGroups(data)
-  const {rows,plan}=data
+  const {plan}=data
+  const income=data.rows.filter(r=>r.category==='Income')
+  const rows=data.rows.filter(r=>r.category!=='Income')
   root.innerHTML=back+'<h2>Personal spending</h2>'
   const total = rows.reduce((sum,r)=>sum+r.amount,0)
   let summary = '<small><span lang="hi">अब तक का कुल खर्च</span></small><h2>'+money(total)+'</h2>'
@@ -833,7 +861,7 @@ function render(data,month) {
     '<div class="line history"><h3>Expense history</h3><span>'+rows.length+(rows.length===1?' entry':' entries')+'</span></div>'+(rows.length?rows.map(r=>'<article class="expense"><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
       escapeText(r.day)+' · <span>'+escapeText(r.category)+'</span>'+
       (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article><span lang="hi">अभी तो खाता खाली है!</span> Add your first expense above.</article>')
-  planner(rows,plan,month||today.slice(0,7))
+  planner(rows,plan,month||today.slice(0,7),income)
 }
 
 root.addEventListener('submit', event=>{
@@ -843,7 +871,7 @@ root.addEventListener('submit', event=>{
   const values = Object.fromEntries(new FormData(event.target))
   if (values.code) values.code = values.code.trim().toUpperCase()
   if (values.amount) values.amount = Math.round(Number(values.amount)*100)
-  update({...values,...event.target.splitData?.(),action:event.target.dataset.action})
+  update({...values,...event.target.splitData?.(),action:event.target.dataset.action},!group&&values.day?values.day.slice(0,7):undefined)
 })
 root.addEventListener('click', event=>{
   const action = event.target.closest('button')?.dataset
@@ -869,11 +897,14 @@ function setupPlus(){
 }
 
 function welcome(){
-  const h=new Date().getHours()
+  const h=istHour()
   const phrase=h<5?'Night owl':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Still up'
   root.querySelector('.hello [lang]').textContent=phrase
   root.querySelector('.hello').lastChild.textContent=h<5||h>=21?'?':'!'
-  root.querySelector('.hello').insertAdjacentHTML('beforebegin',`<svg class="buddy" aria-hidden="true" viewBox="0 0 170 160">
+  drawBank(root.querySelector('.hello'))
+}
+function drawBank(target){
+  target.insertAdjacentHTML('beforebegin',`<svg class="buddy" aria-hidden="true" viewBox="0 0 170 160">
     <ellipse cx="85" cy="147" rx="58" ry="7" fill="#17253735"/>
     <g stroke="#322631" stroke-width="4" stroke-linejoin="round">
     <g class="paisa"><circle cx="85" cy="26" r="21" fill="#ffd451"/><text x="85" y="35" text-anchor="middle" stroke="none" font-size="26" font-weight="900">₹</text></g>
@@ -933,7 +964,7 @@ function setupGroup(people,me,events,net,form,preview){
   }
 }
 
-function planner(rows,plan={},month){
+function planner(rows,plan={},month,income){
   plan=plan||{}
   const goals=Array.isArray(plan.goals)?plan.goals:[]
   const box=document.createElement('div')
@@ -952,9 +983,27 @@ function planner(rows,plan={},month){
   const chosen=get('[type=month]')
   const selected=()=>rows.filter(r=>r.day.startsWith(chosen.value+'-'))
   const sum=list=>list.reduce((n,r)=>n+r.amount,0)
+  let panel
   chosen.onchange=()=>{
     if(!chosen.value)chosen.value=month
+    if(panel){
+      const old=panel
+      const next=analytics(box,rows,income,chosen)
+      next.querySelector('.period-slot').replaceWith(old.querySelector('.period-slot'))
+      next.querySelector('.earn').replaceWith(old.querySelector('.earn'))
+      old.remove()
+      panel=next
+    }else{
+      panel=analytics(box,rows,income,chosen)
+      panel.querySelector('.period-slot').append(chosen)
+    }
     const spent=sum(selected()),cap=Number(plan.limits?.[chosen.value])||0
+    root.querySelector('#buddy-button')?.remove()
+    drawBank(box.querySelector('section h3'))
+    const achieved=goals.some(g=>g.saved>=g.target)
+    const over=cap>0&&spent>cap
+    mascotAction(over?'Over your budget this month.':achieved?'You hit your savings goal!':'Every coin counts!')
+    root.querySelector('#buddy-button').dataset.mood=over?'oops':achieved?'yay':'ok'
     get('#budget').elements.limit.value=cap?cap/100:''
     get('#monthStats').innerHTML='<p><span>Spent</span> <b>'+money(spent)+'</b></p>'+(cap?`<progress max="${cap}" value="${spent}"></progress><span>${spent>cap?'Over budget':'Remaining'}</span> ${money(Math.abs(cap-spent))}`:'')
   }
@@ -982,6 +1031,8 @@ function planner(rows,plan={},month){
   function report(excel){
     const all=get('#range').value==='all',list=all?rows:selected(),period=all?'All':chosen.value
     const table=[['Gullak',period,'INR','Amount'],['Date','Description','Category','INR'],...list.map(r=>[r.day,r.title,translate(r.category),r.amount/100]),['','','Total',sum(list)/100]]
+    const deposits=income.filter(r=>all||r.day.startsWith(period+'-'))
+    table.push([],['Date','Income source','Category','INR'],...deposits.map(r=>[r.day,r.title,'Income',r.amount/100]),['','','Income',sum(deposits)/100],['','','Net balance',(sum(deposits)-sum(list))/100])
     if(!all&&plan.limits?.[period])table.push(['','','Budget',plan.limits[period]/100])
     if(goals.length)table.push([],['Goals','','Saved','Target'],...goals.map(g=>[g.name,'',g.saved/100,g.target/100]))
     if(excel)return downloadBook(table,period)
@@ -3424,4 +3475,138 @@ function calendarFields(){
       dialog.querySelector('[aria-pressed=true]')?.focus()
     }
   }
+}
+function istHour(){
+  return Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Kolkata'}).format(new Date()))
+}
+function sky(){
+  const h=istHour()
+  document.body.dataset.sky=h<5||h>=20?'stars':h<10?'dawn':h<17?'sun':'dusk'
+}
+function setupApp(){
+  sky()
+  setInterval(sky,60000)
+  const install=document.querySelector('#install')
+  if(!install)return
+  let promptEvent
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;install.hidden=false})
+  window.addEventListener('appinstalled',()=>{install.hidden=true;promptEvent=null})
+  install.onclick=async()=>{
+    if(promptEvent){
+      const e=promptEvent
+      promptEvent=null
+      await e.prompt()
+      if((await e.userChoice).outcome==='accepted')install.hidden=true
+    }else{
+      const info=document.createElement('dialog')
+      info.id='install-info'
+      info.innerHTML='<h3>Install Gullak</h3><p>Android · Chrome → ⋮ → Install app / Add to Home screen</p><p>iPhone · Safari → Share → Add to Home Screen → Open as Web App</p><form method="dialog"><button>OK</button></form>'
+      document.body.append(info);info.onclose=()=>info.remove();info.showModal()
+    }
+  }
+  install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=1',{scope:'./'}).catch(()=>{})
+}
+function privateView(){
+  const toggle=document.querySelector('#privacy')
+  if(!toggle)return
+  toggle.hidden=false
+  let active=false
+  const cache=new WeakMap()
+  const mask=node=>{
+    if(node.nodeType===3){
+      const full=cache.get(node)||node.data
+      if(!/₹\s*\d/.test(full))return
+      if(active){
+        cache.set(node,full)
+        node.data=full.replace(/-?₹\s*[\d,.]+/g,'₹••••')
+      }else if(cache.has(node)){node.data=full;cache.delete(node)}
+      return
+    }
+    if(node.nodeType!==1||node.matches('svg,pre,option'))return
+    if(node.matches('input[type=number],#pdf,#xlsx')){
+      if(active&&!node.disabled){node.disabled=true;node.dataset.locked='yes'}
+      else if(!active&&node.dataset.locked){node.disabled=false;delete node.dataset.locked}
+    }
+    node.childNodes.forEach(mask)
+  }
+  function set(value){
+    active=value
+    document.body.classList.toggle('masked',active)
+    toggle.setAttribute('aria-pressed',String(active))
+    toggle.textContent=active?'Show amounts':'Hide amounts'
+    mask(root)
+    try{localStorage.setItem('gullak-mask',active?'on':'off')}catch{}
+  }
+  root.addEventListener('remask',()=>mask(root))
+  toggle.onclick=()=>set(!active)
+  try{set(localStorage.getItem('gullak-mask')==='on')}catch{set(false)}
+  new MutationObserver(records=>{
+    if(active)for(const r of records)r.addedNodes.forEach(mask)
+  }).observe(root,{subtree:true,childList:true})
+  root.addEventListener('submit',e=>{
+    if(active&&e.target.querySelector('input[type=number]')){e.preventDefault();e.stopImmediatePropagation();toggle.focus()}
+  },true)
+  window.addEventListener('storage',e=>{if(e.key==='gullak-mask')set(e.newValue==='on')})
+}
+function mascotAction(message){
+  const svg=root.querySelector('.buddy')
+  const button=document.createElement('button')
+  button.type='button'
+  button.id='buddy-button'
+  button.setAttribute('aria-label','Tap Gullak')
+  svg.replaceWith(button);button.append(svg)
+  const bubble=document.createElement('span')
+  bubble.setAttribute('role','status')
+  button.append(bubble)
+  let i=0,timer
+  const lines=['Every coin counts!','Got a goal? Start small.','Tea break, boss?','Check your monthly balance.']
+  if(message&&message!==lines[0])lines.unshift(message)
+  button.onclick=()=>{
+    clearTimeout(timer)
+    bubble.textContent=lines[i++%lines.length]
+    button.classList.remove('happy')
+    void button.offsetWidth
+    button.classList.add('happy')
+    timer=setTimeout(()=>{bubble.textContent='';button.classList.remove('happy')},2800)
+  }
+}
+function analytics(box,expenses,income,chosen){
+  const panel=document.createElement('section')
+  panel.className='insights'
+  box.before(panel)
+  const total=list=>list.reduce((n,r)=>n+r.amount,0)
+  const period=chosen.value
+  const monthRows=(list,m)=>list.filter(r=>r.day.startsWith(m+'-'))
+  const credits=monthRows(income,period),debits=monthRows(expenses,period)
+  const earned=total(credits),spent=total(debits)
+  const months=Array.from({length:6},(_,i)=>{
+    const date=new Date(period+'-01T12:00:00')
+    date.setMonth(date.getMonth()+i-5)
+    const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')
+    return {key,label:date.toLocaleDateString(locale===1?'hi-IN':'en-IN',{month:'short'}),in:total(monthRows(income,key)),out:total(monthRows(expenses,key))}
+  })
+  const peak=Math.max(1,...months.flatMap(m=>[m.in,m.out]))
+  const cats=[...new Set(debits.map(r=>r.category))].map(c=>[c,total(debits.filter(r=>r.category===c))]).sort((a,b)=>b[1]-a[1])
+  panel.innerHTML=`<div class="line"><h3>Monthly overview</h3><div class="period-slot"></div></div>
+  <div class="cash"><div><span>Income</span><b>${money(earned)}</b></div><div><span>Spent</span><b>${money(spent)}</b></div><div><span>Net balance</span><b>${money(earned-spent)}</b></div></div>
+  <div class="analysis"><div><h4>Last six months</h4>
+  <div class="key"><span>Income</span><span>Spent</span></div>
+  <div class="bars">${months.map(m=>`<button type="button" data-period="${m.key}"><i style="height:${m.in/peak*104}px"></i><i style="height:${m.out/peak*104}px"></i><span>${m.label}</span></button>`).join('')}</div></div>
+  <div><h4>Spending by category</h4>${cats.map(([name,n])=>`<div class="line"><span>${escapeText(name)}</span><b>${money(n)}</b></div><progress value="${n}" max="${spent}"></progress>`).join('')||'<p>No expenses this month.</p>'}</div></div>
+  <details class="earn"><summary>＋ Add income</summary><form data-action="add">
+  <input type="hidden" name="category" value="Income">
+  <label>Income source<input required name="title" maxlength="70" placeholder="Salary, freelance, stipend"></label>
+  <label>Amount (₹)<input type="number" min=".01" max="1000000000" step=".01" name="amount" required></label>
+  <label>Date<input type="date" required name="day" value="${new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})}"></label>
+  <button>Save income</button></form></details>
+  <div class="credits">${credits.map(r=>`<article class="line"><b data-original>${escapeText(r.title)}</b><span>${escapeText(r.day)}</span><b>+${money(r.amount)}</b><button data-credit="${Number(r.id)}">Delete</button></article>`).join('')}</div>`
+  panel.querySelectorAll('[data-credit]').forEach(b=>b.onclick=()=>{
+    if(confirm(translate('Delete this income?')))update({action:'delete',id:Number(b.dataset.credit)},period)
+  })
+  panel.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
+    chosen.value=b.dataset.period
+    chosen.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+  return panel
 }
