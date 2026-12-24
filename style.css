@@ -455,3 +455,18 @@ html[lang="hi"] body span[lang="hi"]{padding-top:0;letter-spacing:0;word-spacing
 html[lang="hi"] body span.bol[lang="hi"]{line-height:1.32}
 html[lang="hi"] body .intro small{gap:7px;padding:7px 14px 5px}
 html[lang="hi"] body :is(.signin h2.desi,.code-title h2){text-shadow:1px 2px #ffda8b}
+
+/* English display lettering */
+html[lang="en-IN"] body :is(.brand,.intro h1,.intro h1 em,h2:not(.ledger h2),h3,.hello){
+ font-family:"Grandstander",system-ui,sans-serif;
+ font-weight:800;letter-spacing:-.025em;line-height:1.12
+}
+html[lang="en-IN"] body .intro h1{
+ font-weight:900;line-height:1.03;text-shadow:2px 3px #fff6df,4px 5px #f7ba57
+}
+html[lang="en-IN"] body .hello{
+ display:inline-block;font-size:clamp(19px,2vw,25px);line-height:1.5;margin-bottom:4px;letter-spacing:0
+}
+html[lang="en-IN"] .hello [data-original]{
+ color:var(--ink);background:linear-gradient(transparent 60%,#ffd561 60% 92%,transparent 92%)
+}
