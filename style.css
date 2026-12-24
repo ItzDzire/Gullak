@@ -120,3 +120,44 @@ header{gap:10px}
 button,.button{transition:background-color .18s,transform .18s}
 button:enabled:active,.button:active{transform:translateY(2px)}
 }
+
+header nav{margin-left:auto}
+#motion{padding:0;border-radius:50%;height:34px;flex:0 0 34px;font-size:14px;margin:0;background:transparent;border:1px solid #b7bbaa;color:var(--ink)}
+#motion:hover,#profile-link:hover{background:#ffdfaa}
+#profile-link{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#ffedc7;border-radius:30px}
+#profile-link span{font-size:20px}
+main{overflow-wrap:anywhere}
+.profile-grid .identity-card{background:#123f38;color:#fff6df;text-align:center;align-self:start;padding:40px 25px}
+.identity-card small,#methods{color:#ffd580}
+.identity-card p{color:#e3e8d6;margin:16px auto}
+#address{font-weight:600}
+#portrait{display:grid;place-items:center;background:#fff1d3;font-size:50px;width:100px;height:100px;border-radius:50%;margin:26px auto;outline:1px dashed #f7be64;outline-offset:6px}
+#profile-form fieldset{border:0;margin:22px 0 0;padding:0;display:flex;gap:9px;flex-wrap:wrap;min-width:0}
+#profile-form legend{font-weight:600}
+#profile-form fieldset label{cursor:pointer;position:relative}
+#profile-form input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;padding:0}
+#profile-form label span{display:grid;place-items:center;width:48px;height:48px;font-size:25px;border:2px solid transparent;border-radius:15px;background:#f6edda}
+#profile-form input:checked+span{border-color:#137361;background:#d9f1dc}
+#profile-form input:focus-visible+span{outline:3px solid #d78332}
+#profile-form button{width:100%;margin-top:0}
+#profile-form [role=status]{text-align:center}
+.city{pointer-events:none;overflow:hidden}
+.patang{position:absolute;width:clamp(38px,5vw,76px);left:41%;top:13%;transform:rotate(-14deg)}
+.patang+ .patang{left:49%;top:34%;width:clamp(27px,3.4vw,54px);transform:rotate(18deg)}
+@keyframes drift{0%,100%{transform:translate(-10%,6%) rotate(-14deg)}50%{transform:translate(24%,-10%) rotate(11deg)}}
+@keyframes deposit{0%,55%,100%{transform:translateY(0);opacity:1}66%{transform:translateY(-8px) rotate(-12deg)}77%{transform:translateY(20px) scale(.65,.08);opacity:1}78%{opacity:0}87%{transform:translateY(-12px);opacity:0}}
+@keyframes glint{0%,65%,100%{opacity:.65}78%{opacity:1;transform:scale(1.1)}}
+@keyframes settleIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shimmer{to{background-position:39.6px 0}}
+@media(prefers-reduced-motion:no-preference){
+body:not(.still) .patang{animation:drift 7s ease-in-out infinite}
+body:not(.still) .patang+ .patang{animation:drift 9s ease-in-out -4s infinite reverse}
+body:not(.still) .pot :is(circle,text){transform-origin:70px 15px;animation:deposit 4.5s ease-in-out infinite}
+body:not(.still) .pot>path:last-child{transform-origin:center;animation:glint 4.5s ease-in-out infinite}
+body:not(.still):before{animation:shimmer 7s linear infinite}
+body:not(.still) :is(.spaces section,.ledger section,.profile-grid section,.signin){animation:settleIn .4s ease-out}
+body:not(.still) .spaces section{transition:transform .22s}
+body:not(.still) .spaces section:hover{transform:translateY(-4px)}
+}
+@media(max-width:700px){header{flex-wrap:wrap;gap:8px}header:has(#profile-link) nav{order:3;flex:1 0 100%;justify-content:space-between;margin-top:6px}.patang{left:10%}.patang+ .patang{left:24%}#profile-link{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){#motion{display:none}}
