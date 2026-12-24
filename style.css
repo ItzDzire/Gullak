@@ -520,3 +520,67 @@ body[data-theme=night] .brand span{color:#143035}
  #statement tr{break-inside:avoid}
  #statement tr:first-child{font-size:18px;color:#a84021;font-weight:bold}
 }
+
+/* Shared palette for the closed field, option list and keyboard focus. */
+body{--menu:#fff9e8;--menu-ink:#132f36;--menu-edge:#254449;--menu-hot:#ffebbc;--menu-on:#ffda75;--menu-mark:#8d3418;--menu-shadow:#152f3638}
+body[data-theme=rose]{--menu:#fff4ee;--menu-ink:#562942;--menu-edge:#78415c;--menu-hot:#ffe4dd;--menu-on:#ffc3b2;--menu-mark:#8e2349}
+body[data-theme=sea]{--menu:#f0fffe;--menu-ink:#103953;--menu-edge:#215770;--menu-hot:#d7f6f0;--menu-on:#9ce8df;--menu-mark:#00565c}
+body[data-theme=night]{--menu:#22324f;--menu-ink:#fff8e8;--menu-edge:#8498bb;--menu-hot:#344c73;--menu-on:#435b80;--menu-mark:#ffdc94;--menu-shadow:#05091688}
+body[data-theme] :is(#language,#theme,main select){
+ color:var(--menu-ink)!important;background-color:var(--menu)!important;border:1.5px solid var(--menu-edge)!important;
+ box-shadow:0 2px 0 var(--menu-shadow);cursor:pointer;transition:box-shadow .15s,border-color .15s
+}
+body[data-theme] header :is(#language,#theme){padding:9px 14px;min-height:42px;font-weight:700;border-radius:24px}
+body[data-theme] :is(#language,#theme,main select):hover{background-color:var(--menu-hot)!important}
+body[data-theme] :is(#language,#theme,main select):focus-visible{outline:3px solid var(--menu-mark);outline-offset:3px}
+body[data-theme] select option{background:var(--menu);color:var(--menu-ink);font:inherit}
+@supports (appearance:base-select) and selector(::picker(select)){
+ body[data-theme] select,body[data-theme] select::picker(select){appearance:base-select}
+ body[data-theme] :is(#language,#theme,main select){display:flex;align-items:center;justify-content:space-between;gap:12px}
+ body[data-theme] select::picker-icon{content:"";border:solid var(--menu-mark);border-width:0 2px 2px 0;width:7px;height:7px;flex:none;transform:rotate(45deg);margin:-4px 2px 0 0}
+ body[data-theme] select:open::picker-icon{transform:rotate(225deg);margin-top:4px}
+ body[data-theme] select::picker(select){
+  background:var(--menu);color:var(--menu-ink);border:1.5px solid var(--menu-edge);
+  padding:6px;border-radius:17px;margin-block:6px;box-shadow:0 10px 28px var(--menu-shadow),0 3px 0 var(--menu-shadow);
+  min-width:min(10rem,90vw);max-width:94vw;max-height:min(55dvh,370px);overflow:auto
+ }
+ body[data-theme] select option{display:flex;align-items:center;gap:10px;min-height:41px;padding:8px 12px;border-radius:11px;cursor:pointer;font-size:15px;line-height:1.45}
+ body[data-theme] select option:checked{background:var(--menu-on);font-weight:750}
+ body[data-theme] select option::checkmark{order:2;margin-inline-start:auto;color:var(--menu-mark)}
+ body[data-theme] select option:is(:hover,:focus-visible){background:var(--menu-hot);outline:2px solid var(--menu-edge);outline-offset:-2px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) select::picker-icon{transition:transform .16s}
+}
+.toli .toli-title .tools{background:none;padding:0}
+.toli .top-tools .plain{padding:8px 12px;border-radius:12px}
+body[data-theme=night] .hello span[data-original]{
+ color:#fff4d9!important;background:linear-gradient(transparent 82%,#ffc95455 82% 91%,transparent 91%)!important;text-shadow:none!important
+}
+body[data-theme=night] header :is(#motion,#profile-link,nav a:first-child){
+ background:#22324f!important;color:#fff8e8!important;border-color:#748aad;box-shadow:0 2px #0b1326
+}
+body[data-theme=night] header :is(#motion,#profile-link,nav a:first-child):hover{background:#374f74!important}
+body[data-theme=night] .person .line,body[data-theme=night] .toli .receipt{background:#2c405f!important;color:#f4f7ff!important;border:1px solid #586e93}
+body[data-theme=night] .person summary .even{color:#9cead2!important}
+body[data-theme=night] .person summary .credit{color:#ffda91!important}
+body[data-theme=night] .person summary .debit{color:#ffb6a5!important}
+body[data-theme=night] :is(.person .line span,.receipt .line span,.receipt b,.bill summary b,.person summary b,.expense,#split-preview,#methods,#address,#key-result,.profile-grid legend,.feed time,.breakdown,.or,.signin aside,.signin [role=status],#invite-box p,.toli sub,.spaces .bol,.planner label,.toli .fields label,#monthStats,.feed article span,.no-bills p){color:#e2eafa!important;opacity:1}
+body[data-theme=night] :is(.signin button:not(#google),#root form button:not([data-delete]),#root .button,#root #new-bill,#root #copy-invite,#root #enroll,#root #invite,.toli .top-tools button,.extras button){
+ background:#324c71!important;color:#fffaf0!important;border-color:#8ea5c7!important;box-shadow:0 2px #10182c
+}
+body[data-theme=night] :is(#root #send,#root #new-bill,#root .button,#root form button:not([type=button],[data-delete])){
+ background:#116055!important;color:#fff!important;border-color:#62b8a8!important
+}
+body[data-theme=night] #root .spaces section:last-child .button{background:#8a382d!important;border-color:#e99876!important}
+body[data-theme=night] #root #google{background:#fffaeb!important;color:#17253b!important}
+body[data-theme=night] #root .soon{background:#553726;color:#ffe0b4}
+body[data-theme=night] #root :is(button:enabled,.button):hover{filter:brightness(1.14)}
+body[data-theme=night] #root :is(button,a,input,summary):focus-visible{outline:3px solid #ffd991;outline-offset:3px}
+body[data-theme=night] #root .signin .or{background:#202c46!important}
+body[data-theme=night] #root .toli-summary small{color:#ffdc94!important}
+@media(max-width:760px){
+ body[data-theme] header :is(#language,#theme){min-width:0;max-width:46%;font-size:13px;padding:7px 10px;gap:7px}
+ body[data-theme] header .brand{margin-right:auto}
+ body[data-theme] header #language{margin-left:0}
+}
