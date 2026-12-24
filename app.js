@@ -28,11 +28,14 @@ function login(){
   }
   if(!config.phone){
     $('phone').disabled=true
-    $('phone').textContent='Mobile · Setup pending'
+    $('phone').innerHTML='Mobile <span class="soon">Coming soon</span>'
+  } else {
+    $('phone').disabled=false
+    $('phone').textContent='Mobile'
   }
   if(!config.smtp){
     const note=document.createElement('aside')
-    note.textContent='Email access is currently limited to the Gullak project team.'
+    note.textContent='Email links are for team members only. Use Google for other email addresses.'
     $('auth').after(note)
   }
   $('email').onclick=()=>choose(false)
@@ -99,9 +102,9 @@ let team = '', loading = false
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
-  root.innerHTML = '<small>✦ &nbsp; नमस्ते</small><h2>What are you tracking?</h2><div class="grid">' +
-    '<section><small>01 · PRIVATE</small><h3>Personal spending</h3><p>Log your daily expenses and see where your money goes by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
-    '<section><small>02 · SHARED</small><h3>Group spending</h3><p>Join friends with an invite code, split bills and check everyone’s balance.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
+  root.innerHTML = '<small>✦ &nbsp; नमस्ते</small><h2>What are you tracking?</h2><div class="grid spaces">' +
+    '<section><small>MERI JEB · PRIVATE</small><h3>Personal spending</h3><p>Log your daily expenses and see where your money goes by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
+    '<section><small>APNI TOLI · SHARED</small><h3>Group spending</h3><p>Join friends with an invite code, split bills and check everyone’s balance.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -181,18 +184,19 @@ function render({members,groups,rows}) {
     })
   } else {
     for (const category of new Set(rows.map(r=>r.category))) {
-      summary += '<p>'+escapeText(category)+' · '+money(rows.reduce((sum,r)=>sum+(r.category===category?r.amount:0),0))+'</p>'
+      const subtotal = rows.reduce((sum,r)=>sum+(r.category===category?r.amount:0),0)
+      summary += '<div class="breakdown"><div class="line"><span>'+escapeText(category)+'</span><b>'+money(subtotal)+'</b></div><progress aria-label="'+escapeText(category)+'" value="'+subtotal+'" max="'+total+'"></progress></div>'
     }
   }
   const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
-  root.innerHTML += '<div class="grid"><section>'+summary+'</section><form data-action="add"><h3>'+(group?'Add a bill you paid':'Add an expense')+'</h3>'+
+  root.innerHTML += '<div class="grid ledger"><section>'+summary+'</section><form data-action="add"><h3>'+(group?'Add a bill you paid':'Add an expense')+'</h3>'+
     '<label>Description<input name="title" maxlength="70" placeholder="e.g. Masala chai" required></label>'+
     '<label>Amount (₹)<input name="amount" type="number" min=".01" step=".01" required></label>'+
     '<label>Category<select name="category">'+['Food','Metro','Cab','Shopping','Entertainment','Bills','Other'].map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+
     '<label>Date<input name="day" type="date" value="'+today+'" required></label><button>+ Add expense</button></form></div>'+
-    '<h3>Expense history</h3>'+(rows.length?rows.map(r=>'<article><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
+    '<div class="line history"><h3>Expense history</h3><span>'+rows.length+(rows.length===1?' entry':' entries')+'</span></div>'+(rows.length?rows.map(r=>'<article class="expense"><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
       escapeText(r.day)+' · '+escapeText(r.category)+(group?' · Paid by '+label(members.findIndex(m=>m.id===r.payer)):'')+
-      (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<p>No expenses yet.</p>')
+      (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article>No expenses yet. Add your first one above.</article>')
 }
 
 root.addEventListener('submit', event=>{
