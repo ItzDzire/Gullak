@@ -517,7 +517,9 @@ document.addEventListener('click',event=>{
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
-  root.innerHTML = '<small>✦ <span lang="hi">क्या हाल है</span>'+(profileName()?', <span data-original>'+escapeText(profileName())+'</span>':'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2><div class="grid spaces">' +
+  const parts=profileName().split(/\s+/)
+  const greetingName=parts.length<=3?parts[0]:profileName()
+  root.innerHTML = '<small class="hello">✦ <span lang="hi">क्या हाल है</span>'+(greetingName?', <span data-original>'+escapeText(greetingName)+'</span>':'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2><div class="grid spaces">' +
     '<section><small><span lang="hi">अपनी जेब</span> · PRIVATE</small><h3>Personal spending</h3><p><span class="bol" lang="hi">समोसे में गया या सफ़र में?</span> Track your daily spending by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
     '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
 } else if (path === '/source') {
