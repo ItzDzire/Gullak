@@ -32,7 +32,7 @@ function login(){
   }
   if(!config.smtp){
     const note=document.createElement('aside')
-    note.textContent='Email access is currently limited to the Tallymint project team.'
+    note.textContent='Email access is currently limited to the Gullak project team.'
     $('auth').after(note)
   }
   $('email').onclick=()=>choose(false)
