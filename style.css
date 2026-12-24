@@ -254,8 +254,8 @@ main.toli{margin-top:22px;max-width:1130px}
 .toli small{font:800 12px/1.5 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#91321c}
 .toli .tools{grid-template-columns:auto auto;gap:12px}
 .toli button{margin:0;padding:12px 18px}
-.toli button.plain{background:transparent;color:var(--ink);box-shadow:none;border:0;padding:5px 0;font-size:15px}
-.toli button.plain:hover{text-decoration:underline}
+.toli button.plain{background:transparent;color:var(--ink);box-shadow:none;border:0;padding:10px 16px;font-size:15px}
+
 .toli #invite,.toli .group-entry{background:#fffdf4;color:var(--ink)}
 .toli #new-bill{background:#11695c}
 .toli .line{margin:0}
@@ -282,7 +282,7 @@ main.toli{margin-top:22px;max-width:1130px}
 .toli-summary>div:last-child{border-left:2px dashed var(--ink)}
 .credit{color:#075947}.debit{color:#992f1b}.even{color:#24454a}
 .toli-summary .credit{background:#b7e4cb}.toli-summary .debit{background:#ffccb8}.toli-summary .even{background:#ffdf83}
-.toli #bill-form,#invite-box{margin:0 0 28px}
+.toli form#bill-form:not(#auth),.toli #invite-box{margin:0 0 28px}
 #invite-box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;border:2px solid var(--ink);background:#fff5cc}
 #invite-box p{grid-column:1/-1;max-width:none;margin:0;font-size:14px}
 #invite-box label{min-width:0;margin:0}
@@ -363,8 +363,8 @@ main.toli{width:91%}
  body:not(.still) :is(#bill-form,#invite-box):not([hidden]),body:not(.still) .receipt[open]>:not(summary){animation:unfoldBill .26s ease-out}
  @media(hover:hover){
   body:not(.still) :is(button:enabled,.button,#profile-form fieldset label):hover{translate:0 -2px}
-  body:not(.still) :is(.receipt,.person,.line){transition:box-shadow .2s,translate .2s}
-  body:not(.still) :is(.receipt,.person,.line):hover{box-shadow:inset 4px 0 #ee982c;translate:2px 0}
+  body:not(.still) :is(.receipt,.person){transition:box-shadow .2s,translate .2s}
+  body:not(.still) :is(.receipt,.person):hover{box-shadow:inset 4px 0 #ee982c;translate:2px 0}
  }
  body:not(.still) :is(button:enabled,.button,summary,#profile-form fieldset label):active{translate:0 2px;transition-duration:60ms}
 }
@@ -619,3 +619,55 @@ body[data-theme] #datebook .cal-foot button{padding:7px 16px}
 .toli bdi{overflow-wrap:anywhere}
 body #root .planner section form{border:0;box-shadow:none;padding:0;background:transparent!important}
 @media(prefers-reduced-motion:no-preference){body:not(.still) #datebook[open]{animation:enterGullak .18s ease-out}}
+
+/* Keep labels clear of outlines and separate actions from fields. */
+body :is(button,a,summary):is(:hover,:active,:focus-visible){text-decoration:none}
+body :is(button,a,summary):focus-visible{outline:3px solid var(--menu-mark);outline-offset:4px}
+#root :is(button,.button):not(.calendar-field,.group-entry,[data-delete],.files button){
+  min-height:44px;line-height:1.35;max-width:100%;overflow-wrap:anywhere
+}
+#root .toli-title .tools,#root .top-tools{gap:14px}
+#root .top-tools button.plain,#bill-form #cancel-bill{
+  padding:10px 17px;border-radius:12px;background:var(--menu);color:var(--menu-ink);
+  border:2px solid var(--menu-edge);box-shadow:2px 3px var(--menu-shadow)
+}
+#root .top-tools button.plain:hover,#bill-form #cancel-bill:hover{background:var(--menu-on)}
+#bill-form #cancel-bill{flex:none;white-space:nowrap}
+#bill-form>.line:first-child{align-items:center;margin-bottom:12px}
+#bill-form>.line:last-child{margin-top:22px;gap:16px;align-items:center}
+#bill-form>.line:last-child button,#root .toli-title .tools button,#copy-invite{padding:12px 20px}
+#bill-form .fields{row-gap:14px;margin-bottom:16px}
+#bill-form #shares:not([hidden]){margin-top:16px}
+#root .group-actions form button,#root .extras form button,#root .ledger form>button:not(.calendar-field){padding:12px 18px;margin:18px 0 3px}
+#root .extras .line{gap:14px;margin:16px 0}
+#root .extras .line button{margin:0;padding:11px 17px}
+#root #goals form{padding-bottom:18px}
+#root #goals button+button{margin-inline-start:10px}
+#root .extras .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:0}
+#root .signin button{padding-inline:14px}
+#root .signin .line button{padding:9px 8px}
+#root .signin .line{gap:8px}
+#root .signin #send{margin-top:14px}
+#root #enroll,#root #profile-form button{padding:13px 20px}
+#root .spaces .button{padding:15px 20px;gap:14px}
+#root button[data-delete]{min-height:38px;padding:8px 13px;border:1px solid currentColor;border-radius:10px;margin:12px 0 2px}
+#root button[data-delete]:hover{background:#c3382414}
+#root .editor .tools{gap:12px}
+#root .editor .tools :is(button,a){padding:10px 15px;white-space:normal;text-align:center}
+#root .editor .files button{min-height:40px}
+#root .code-foot a{padding:7px 4px}
+#root>a:first-child,header #logout{display:inline-flex;align-items:center;min-height:42px;padding:7px 10px;border-radius:12px}
+#root>a:first-child:hover,header #logout:hover{background:var(--menu-shadow)}
+header nav :is(a:first-child,#profile-link){min-height:42px;display:inline-flex;align-items:center;padding:8px 14px}
+@media(max-width:640px){
+ #root .top-tools button.plain,#bill-form #cancel-bill{padding:9px 13px}
+ #root .toli-title .tools button,#root .extras .line button{padding:11px 14px}
+ #root .extras .fields{grid-template-columns:1fr;gap:6px}
+ #root .editor .tools :is(button,a){padding:9px 11px}
+ #root .editor .tools{gap:9px}
+ #root #goals form button{display:block;width:100%;margin:13px 0 0}
+ #bill-form>.line:first-child h3{font-size:24px;flex:1 1 150px}
+ #bill-form>.line:last-child{gap:12px}
+ #root .signin .line{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ header nav :is(a:first-child,#profile-link,#logout){padding:7px 9px}
+}
