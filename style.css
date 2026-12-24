@@ -470,3 +470,53 @@ html[lang="en-IN"] body .hello{
 html[lang="en-IN"] .hello [data-original]{
  color:var(--ink);background:linear-gradient(transparent 60%,#ffd561 60% 92%,transparent 92%)
 }
+
+/* Gullak themes */
+#theme{width:auto;padding:7px 10px;border:2px solid #143a37;border-radius:24px;margin:0;font-weight:700;background:#fff8dc;color:#153332}
+header{flex-wrap:wrap}
+body[data-theme=rose]{background:radial-gradient(#a931461b 1px,transparent 1px) 0 0/9px 9px,linear-gradient(135deg,#fbb49b,#ffdfde);--ink:#562942;--red:#9d254d;--paper:#fff4ef}
+body[data-theme=sea]{background:repeating-linear-gradient(135deg,#ffffff12 0 6px,transparent 6px 14px),linear-gradient(135deg,#81dacc,#cdf3fa);--ink:#113858;--red:#9b3038;--paper:#efffff}
+body[data-theme=night]{color-scheme:dark;background:radial-gradient(#ffd88832 1px,transparent 1px) 0 0/37px 37px,linear-gradient(140deg,#101630,#273358);color:#fff7de;--paper:#222f49;--line:#55617a}
+body[data-theme=night] :is(section,form,.expense,.extras section,.toli-summary>div,.group-entry,.bill,.person,.signin,.identity-card,#invite-box,.ledger section,.toli-summary,.profile-grid form,.no-bills,.receipt,.signin .line){background:#202c46!important;color:#fff3dc!important;border-color:#74829c}
+body[data-theme=night] :is(h1,h2,h3,.brand,nav a,main>a,small,.intro p,.hello,.hello span,.line,.person summary,.bill summary,label,article,section p,form p,.signin p,.signin aside,.expense b,.group-entry span,.bill sub,.person b,output,.balances p,.toli-summary span,.toli-summary strong,.history span,summary,.or){color:#fff5db!important;text-shadow:none!important;background-image:none}
+body[data-theme=night] :is(h1 em,.credit,.toli-summary small,.hello [data-original],.intro small span,.planner b){color:#ffd064!important;text-shadow:none!important}
+body[data-theme=night] :is(input,select:not(#theme,#language),.plain,.signin .line button,.pill,.token,.code-title span,.extras button,#bill-form button,.tools button:not(.editor button),.expense button,button[data-delete]){color:#fff2d2!important;background:#33466a!important;border-color:#8191af}
+body[data-theme=night] :is(.debit,button[data-delete]){color:#ffac9a!important}
+body[data-theme=night] input::placeholder{color:#c9d3e6}
+body[data-theme=night] .city{filter:brightness(.72) saturate(.83)}
+body[data-theme=night] .signin .line button.active{outline:2px solid #ffca4c}
+body[data-theme=night] .brand span{color:#143035}
+.buddy{float:right;width:clamp(84px,12vw,146px);margin:-26px 1% 0 10px}
+.spaces{clear:both}
+.extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:26px 0}
+.extras section{min-width:0;background:var(--paper);border:2px solid var(--ink);border-radius:22px;padding:clamp(16px,3vw,30px);box-shadow:4px 5px var(--ink)}
+.extras h3{margin:0 0 14px}
+.extras section form{padding:0;box-shadow:none;background:transparent;border:0;margin:12px 0}
+.extras button{margin:10px 0;padding:10px 16px}
+.extras progress{width:100%;height:16px;accent-color:#db652a}
+.feed,#goals{max-height:320px;overflow:auto}
+.feed article,#goals form{padding:12px 0;border-bottom:1px dashed var(--line)}
+.feed time{display:block;font-size:.8rem;opacity:.78}
+.inviteQR{background:white;max-width:210px;border-radius:12px;margin:12px auto;padding:5px}
+.inviteQR svg{width:100%;height:auto;display:block}
+#shares[hidden],#statement{display:none!important}
+@media(max-width:720px){.extras{grid-template-columns:1fr}#theme,#language{max-width:36%;font-size:13px;padding:6px}header{gap:5px}.buddy{margin-top:-10px}}
+@keyframes enterGullak{from{opacity:.15;transform:translateY(14px)}}
+@keyframes wigglePot{50%{transform:rotate(-6deg) translateY(-4px)}}
+@keyframes bankCoin{0%,65%{transform:translateY(-10px)}85%,100%{transform:translateY(54px) rotateY(360deg)}}
+@keyframes wink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.05)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) #root{animation:enterGullak .36s ease-out}
+ body:not(.still) .buddy .matka{transform-origin:85px 140px;animation:wigglePot 3s ease-in-out infinite}
+ body:not(.still) .paisa{transform-origin:85px 26px;animation:bankCoin 3s ease-in infinite}
+ body:not(.still) .blink{transform-origin:85px 90px;animation:wink 3.7s infinite}
+}
+@media print{
+ body:has(#statement)>:not(#statement){display:none!important}
+ body:has(#statement){background:white!important;color:#152734!important;padding:0!important}
+ body #statement{display:block!important}
+ #statement table{width:100%;border-collapse:collapse;table-layout:fixed}
+ #statement td{padding:8px;border-bottom:1px solid #aaa;overflow-wrap:anywhere}
+ #statement tr{break-inside:avoid}
+ #statement tr:first-child{font-size:18px;color:#a84021;font-weight:bold}
+}
