@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 300">
+<defs>
+<g id="arch"><path fill="#963f30" stroke="#ffe0a4" stroke-width="3" d="M0 42V18Q0 8 10 8L17 0L24 8Q34 8 34 18V42Z"/><path fill="#542f32" d="M7 42V24Q7 18 17 11Q27 18 27 24V42Z"/></g>
+<g id="tower">
+<path fill="#cd5837" d="M0 300V60H100V300"/><path fill="#ec8451" d="M6 300V55H94V300"/>
+<path fill="#ba432c" d="M0 57Q0 29 34 22L50 8L66 22Q100 29 100 57"/>
+<path stroke="#ffd58c" stroke-width="4" fill="none" d="M17 55Q18 33 50 12Q82 33 83 55M50 12V55M-5 58H105M0 118H100M0 180H100M0 240H100"/>
+<path stroke="#74352e" stroke-width="3" d="M50 0V14"/>
+<use href="#arch" x="12" y="70"/><use href="#arch" x="54" y="70"/><use href="#arch" x="12" y="132"/><use href="#arch" x="54" y="132"/><use href="#arch" x="12" y="192"/><use href="#arch" x="54" y="192"/>
+</g>
+<g id="tree" fill="#19564b"><circle r="41"/><circle cx="-32" cy="30" r="36"/><circle cx="30" cy="24" r="37"/><path stroke="#103c36" stroke-width="6" d="M0 100V-22M0 30L-32 1M0 14L23 -8"/></g>
+</defs>
+<circle cx="320" cy="168" r="107" fill="#ffbd50"/>
+<path fill="#f1cd91" d="M0 150Q120 99 250 195T560 180T920 164T1440 132V300H0"/>
+<path fill="#dda06b" d="M0 200Q120 150 370 245T820 190T1440 210V300H0"/>
+<path stroke="#294943" stroke-width="4" fill="none" stroke-linecap="round" d="M440 80q12 -3 19 8q5 -15 19 -16M510 53q9 0 15 7q6 -12 16 -12M220 54q10 0 16 8q5 -10 14 -11"/>
+<use href="#tower" x="60" y="148"/><use href="#tower" x="160" y="195"/>
+<use href="#tower" x="770" y="176"/><use href="#tower" x="870" y="113"/><use href="#tower" x="970" y="61"/><use href="#tower" x="1070" y="113"/><use href="#tower" x="1170" y="176"/>
+<use href="#tree" x="25" y="209"/><use href="#tree" x="125" y="276"/><use href="#tree" x="240" y="263"/><use href="#tree" x="730" y="255"/><use href="#tree" x="1280" y="245"/><use href="#tree" x="1390" y="188"/>
+<path fill="#103f39" d="M0 253Q91 226 175 275Q255 235 380 289Q517 246 660 279Q735 227 849 276Q960 257 1080 284Q1170 246 1240 275Q1370 199 1440 238V300H0"/>
+</svg>
