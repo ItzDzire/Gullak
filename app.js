@@ -187,6 +187,9 @@ async function start(){
   if(session&&!guardSession(session))return
   if(path==='/source'){sourcePage(!!session);return}
   if(!session){login();return}
+  if(sessionStorage.getItem('gullak-invite')&&path!=='/groups'){
+    location.replace(base+'#groups');return
+  }
   if(!['/home','/groups','/personal','/profile'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
   current=session.user
@@ -413,6 +416,48 @@ for(const [key,hi,mixed] of [
   ['Could not save. Try again.','सहेज नहीं पाए। फिर कोशिश करें।','Save nahi hua. Phir try karo.'],
   ['My Gullak','मेरी गुल्लक','Meri Gullak']
 ])words.set(key,[key,hi,mixed])
+for(const row of [["Good morning", "सुप्रभात", "Morning, boss"],
+["Good afternoon", "शुभ दोपहर", "Lunch break, boss"],
+["Good evening", "शुभ संध्या", "Shaam ka salaam"],
+["Night owl", "अभी तक जाग रहे हो", "Raat ka hisaab"],
+["Still up", "नींद नहीं आई", "Abhi tak jaag rahe ho"],
+["Split method", "बँटवारा", "Kaise baantein?"],
+["Equal shares", "बराबर हिस्से", "Barabar baanto"],
+["Exact amounts", "अलग-अलग रकम", "Jiska jitna"],
+["Balanced", "रकम पूरी है", "Hisaab fit!"],
+["Repayments", "उधार वापसी", "Udhaar chukao"],
+["Paid to", "किसे दिए?", "Kisko diye?"],
+["Record only payments already made. No money is sent.", "जो भुगतान हो चुका है वही लिखें। यहाँ से पैसे नहीं जाते।", "Sirf ho chuki payment likho. Yahan se paise nahi jaate."],
+["Record repayment", "वापसी दर्ज करें", "Payment likh lo"],
+["No repayment due from you.", "आपको कुछ नहीं देना है।", "Tujhe kuch nahi dena."],
+["Group activity", "टोली की हलचल", "Gang mein kya chala?"],
+["Created group", "टोली बनाई", "Group banaya"],
+["Joined group", "टोली में जुड़े", "Entry maari"],
+["Added bill", "बिल जोड़ा", "Bill daala"],
+["Removed bill", "बिल हटाया", "Bill hataya"],
+["Recorded payment", "भुगतान दर्ज किया", "Payment likhi"],
+["New activity will appear here.", "नई हलचल यहाँ दिखेगी।", "Nayi activity idhar dikhegi."],
+["Balances include repayments.", "बकाया में लौटाई रकम शामिल है।", "Balance mein repayments bhi hain."],
+["Monthly budget", "महीने का बजट", "Mahine ka quota"],
+["Limit (₹)", "सीमा (₹)", "Limit (₹)"],
+["Save budget", "बजट सहेजें", "Budget set karo"],
+["Print / PDF", "प्रिंट / PDF", "Print / PDF"],
+["Report period", "रिपोर्ट की अवधि", "Kab ki report?"],
+["Selected month", "चुना महीना", "Ye mahina"],
+["All time", "पूरा हिसाब", "Poora hisaab"],
+["Savings goals", "बचत के लक्ष्य", "Bachat ke sapne"],
+["Goal name", "लक्ष्य का नाम", "Kiske liye bachat?"],
+["Target (₹)", "लक्ष्य (₹)", "Target (₹)"],
+["Saved (₹)", "जमा रकम (₹)", "Jama (₹)"],
+["+ Add goal", "+ लक्ष्य जोड़ें", "+ Goal jodo"],
+["Spent", "खर्च", "Kharcha"],
+["Over budget", "बजट से ज़्यादा", "Quota paar"],
+["Remaining", "बाकी", "Baaki"],
+["Update", "बदलें", "Update karo"],
+["Remove goal", "लक्ष्य हटाएँ", "Goal hatao"],
+["Theme", "रंग चुनें", "Rang chuno"],
+["Month", "महीना", "Mahina"],
+["Loading expenses…", "खर्च खुल रहे हैं…", "Hisaab aa raha hai…"]])words.set(row[0],row)
 const languages=['en-IN','hi','hi-Latn']
 let locale=2
 try{const saved=languages.indexOf(localStorage.getItem('gullak-language'));if(saved>=0)locale=saved}catch{}
@@ -472,6 +517,7 @@ picker.onchange=()=>{
   try{localStorage.setItem('gullak-language',languages[locale])}catch{}
   applyLocale()
   document.querySelector('#find-bill')?.oninput?.()
+  document.querySelector('#bill-form')?.oninput?.()
 }
 new MutationObserver(records=>{
   for(const record of records)if(!record.target.closest('pre'))record.addedNodes.forEach(localize)
@@ -514,6 +560,7 @@ document.addEventListener('click',event=>{
   document.body.append(burst)
   setTimeout(()=>burst.remove(),600)
 },true)
+setupPlus()
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
@@ -522,6 +569,7 @@ if (path === '/home') {
   root.innerHTML = '<small class="hello">✦ <span lang="hi">क्या हाल है</span>'+(greetingName?', <span data-original>'+escapeText(greetingName)+'</span>':'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2><div class="grid spaces">' +
     '<section><small><span lang="hi">अपनी जेब</span> · PRIVATE</small><h3>Personal spending</h3><p><span class="bol" lang="hi">समोसे में गया या सफ़र में?</span> Track your daily spending by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
     '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
+  welcome()
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -534,7 +582,7 @@ function sourcePage(signedIn){
   const files=[
     ['index.html','HTML','<>','#ff996a'],['style.css','CSS','#','#81ceff'],
     ['app.js','JavaScript','JS','#ffd35b'],['jaipur.svg','SVG','◇','#e7aaff'],
-    ['config.js','JavaScript','{}','#82e3bf']
+    ['plus.js','JavaScript','JS','#ffd35b'],['config.js','JavaScript','{}','#82e3bf']
   ]
   root.className='workshop'
   root.innerHTML=`
@@ -611,15 +659,15 @@ function sourcePage(signedIn){
   openFile(0)
 }
 
-async function update(values = {}) {
+async function update(values = {},month) {
   if (loading) return
   loading = true
   root.inert = true
   try {
-    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('ledger',{payload:{code:team,space:group?'groups':'personal',...values}}))
+    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('gullak',{payload:{code:team,space:group?'groups':'personal',...values}}))
     if(error) throw error
     team = data.team
-    render(data)
+    render(data,month)
   } catch (error) {
     if (!root.querySelector('form')) root.innerHTML = back+'<p>Could not load expenses. Refresh to retry.</p>'
     alert(error.message)
@@ -632,7 +680,7 @@ function portion(amount, count, index){
   if(index<0 || !count) return 0
   return Math.floor(amount/count)+Number(index<amount%count)
 }
-function showGroups({groups,members,rows}){
+function showGroups({groups,members,rows,events=[],allocations={}}){
   root.classList.add('toli')
   const esc=escapeText
   if(!team){
@@ -645,6 +693,14 @@ function showGroups({groups,members,rows}){
       <div class="group-actions"><form data-action="create"><h3>New group</h3><label>Group name<input name="title" maxlength="70" required pattern=".*\\S.*" placeholder="e.g. Goa trip"></label><button>＋ Create group</button></form>
       <form data-action="join"><h3 class="desi" lang="hi">कोड मिला क्या?</h3><label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" placeholder="Paste your code"></label><button>Join group →</button></form></div>
     </div>`
+    const invite=sessionStorage.getItem('gullak-invite')
+    if(invite){
+      const field=root.querySelector('[name=code]')
+      field.value=invite
+      sessionStorage.removeItem('gullak-invite')
+      history.replaceState(null,'',base+'#groups')
+      field.focus()
+    }
     return
   }
   const title=groups.find(g=>g.code===team)?.title||'Group'
@@ -656,11 +712,16 @@ function showGroups({groups,members,rows}){
     const payer=people.get(r.payer)
     if(payer)payer.paid+=r.amount
     total+=r.amount
-    ids.forEach((id,i)=>{const p=people.get(id);if(p)p.share+=portion(r.amount,ids.length,i)})
+    ids.forEach((id,i)=>{const p=people.get(id);if(p)p.share+=allocations[r.id]?.[i]??portion(r.amount,ids.length,i)})
     return {...r,ids,by:payer?.label||'Former member'}
   })
   const self=people.get(me)
-  const net=self.paid-self.share
+  for(const p of people.values())p.balance=p.paid-p.share
+  for(const e of events)if(e.kind==='repay'){
+    people.get(e.actor).balance+=e.amount
+    people.get(e.recipient).balance-=e.amount
+  }
+  const net=self.balance
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
   const options=categories.map(c=>'<option>'+c+'</option>').join('')
   const direction=n=>n>0?'credit':n<0?'debit':'even'
@@ -686,9 +747,9 @@ function showGroups({groups,members,rows}){
       <div class="filters"><input id="find-bill" type="search" aria-label="Search bills by name or payer" placeholder="Search bills or payer…"><select aria-label="Filter by category" id="category-filter"><option value="">All categories</option>${options}</select></div>
       <div id="bill-list"></div>
     </section>
-    <section class="balances"><h3>Who owes what?</h3><p>Paid minus share, across all bills.</p>
+    <section class="balances"><h3>Who owes what?</h3><p>Balances include repayments.</p>
     ${Array.from(people.values()).sort((a,b)=>Number(b.me)-Number(a.me)).map(p=>{
-      const n=p.paid-p.share
+      const n=p.balance
       return `<details class="person"><summary><span class="token">${p.me?'★':p.number}</span><b>${p.label}</b><span class="${direction(n)}">${!n?'Settled':(n>0?'Gets back ':'Owes ')+money(Math.abs(n))}</span></summary><div class="line"><span>Paid ${money(p.paid)}</span><span>Share ${money(p.share)}</span></div></details>`
     }).join('')}
     </section>
@@ -713,7 +774,7 @@ function showGroups({groups,members,rows}){
     get('split-preview').textContent=count===1?'Only you are in this group. Invite others before adding a shared bill.':
       sum>0?(extra?extra+' × '+money(Math.ceil(sum/count))+' + '+(count-extra)+' × '+money(Math.floor(sum/count)):money(sum/count)+' each')+' · '+count+' members':'Split equally among '+count+' members'
   }
-  form.oninput=preview
+  setupGroup(people,me,events,net,form,preview)
   preview()
   function filter(){
     const query=get('find-bill').value.trim().toLowerCase(),cat=get('category-filter').value
@@ -726,8 +787,8 @@ function showGroups({groups,members,rows}){
         <span class="token" aria-hidden="true">${billIcons[categories.indexOf(b.category)]||'🧾'}</span>
         <span><b>${esc(b.title)}</b><sub>${date} · ${b.by==='You'?translate('You paid'):chooseText('Paid by '+b.by,translate(b.by)+' ने दिए',b.by+' ne diye')}</sub></span>
         <span class="right"><b>${money(b.amount)}</b><sub>${esc(b.category)}</sub></span>
-      </summary><div class="receipt"><b>Equal split · ${b.ids.length} member${b.ids.length===1?'':'s'}</b>
-        ${b.ids.map((id,i)=>`<div class="line"><span>${people.get(id)?.label||'Former member'}</span><b>${money(portion(b.amount,b.ids.length,i))}</b></div>`).join('')}
+      </summary><div class="receipt"><b>${allocations[b.id]?'Exact amounts':'Equal shares'}</b>
+        ${b.ids.map((id,i)=>`<div class="line"><span>${people.get(id)?.label||'Former member'}</span><b>${money(allocations[b.id]?.[i]??portion(b.amount,b.ids.length,i))}</b></div>`).join('')}
         ${mine<0?'<p>You were not part of this split.</p>':''}
         ${b.mine?'<button data-delete="'+b.id+'">Delete bill</button>':''}
       </div></details>`
@@ -737,8 +798,9 @@ function showGroups({groups,members,rows}){
   filter()
 }
 
-function render({members,groups,rows}) {
-  if(group) return showGroups({members,groups,rows})
+function render(data,month) {
+  if(group) return showGroups(data)
+  const {rows,plan}=data
   root.innerHTML=back+'<h2>Personal spending</h2>'
   const total = rows.reduce((sum,r)=>sum+r.amount,0)
   let summary = '<small><span lang="hi">अब तक का कुल खर्च</span></small><h2>'+money(total)+'</h2>'
@@ -757,15 +819,17 @@ function render({members,groups,rows}) {
     '<div class="line history"><h3>Expense history</h3><span>'+rows.length+(rows.length===1?' entry':' entries')+'</span></div>'+(rows.length?rows.map(r=>'<article class="expense"><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
       escapeText(r.day)+' · <span>'+escapeText(r.category)+'</span>'+
       (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article><span lang="hi">अभी तो खाता खाली है!</span> Add your first expense above.</article>')
+  planner(rows,plan,month||today.slice(0,7))
 }
 
 root.addEventListener('submit', event=>{
   event.preventDefault()
+  if(!event.target.dataset.action)return
   if(event.target.id==='auth'||event.target.id==='profile-form')return
   const values = Object.fromEntries(new FormData(event.target))
   if (values.code) values.code = values.code.trim().toUpperCase()
   if (values.amount) values.amount = Math.round(Number(values.amount)*100)
-  update({...values,action:event.target.dataset.action})
+  update({...values,...event.target.splitData?.(),action:event.target.dataset.action})
 })
 root.addEventListener('click', event=>{
   const action = event.target.closest('button')?.dataset
