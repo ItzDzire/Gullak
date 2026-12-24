@@ -424,3 +424,16 @@ body span.bol[lang="hi"]{display:block;font-weight:600;line-height:1.48;font-siz
 body .spaces span.bol[lang="hi"]{font-weight:700;margin-bottom:.3em}
 body .no-bills h3 span[lang="hi"]{font-size:1.35rem}
 body .coin-loader{font-size:16px}
+
+#language{width:auto;max-width:100%;margin:0;padding:7px 12px;background:#fff7db;color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px var(--ink);border-radius:22px;font:700 15px/1.5 system-ui,"Noto Sans Devanagari",sans-serif;cursor:pointer}
+#language:focus-visible{outline:3px solid #d96136;outline-offset:4px}
+html[lang="hi"] body :is(h1,h2,h3,button,label,a,p,small,summary,select,input,aside,.tools,.pill,.or,output,.line,.code-foot,sub){font-family:"Baloo 2","Noto Sans Devanagari",system-ui,sans-serif;letter-spacing:normal;line-height:1.4}
+html[lang="hi"] body h1{line-height:1.18;font-weight:800}
+html[lang="hi"] body h1 em{font-style:normal}
+html[lang="hi"] body :is(.brand,.files button){font-family:system-ui,sans-serif}
+html:not([lang="hi"]) .intro small span[lang]{font-size:1rem;letter-spacing:normal}
+html:not([lang="hi"]) span.bol{display:block;line-height:1.5}
+html:not([lang="hi"]) .spaces .bol{font-weight:750}
+html:not([lang="hi"]) .code-title span{font-weight:750}
+html[lang="hi-Latn"] .intro h1{font-size:clamp(40px,6vw,82px)}
+@media(max-width:760px){body header{flex-wrap:wrap}body header nav{flex-basis:100%;justify-content:space-between;gap:8px}#language{margin-left:auto}body .toli-title{flex-wrap:wrap}.tools{flex-wrap:wrap}}
