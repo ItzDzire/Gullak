@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: gullak
+    runtime: static
+    buildCommand: mkdir -p dist/vendor && cp index.html app.js config.js style.css jaipur.svg dist/ && cp vendor/supabase-2.121.0.js dist/vendor/
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
