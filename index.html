@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gullak · Everyday expenses</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=6">
 <script defer src="./vendor/supabase-2.121.0.js"></script>
-<script defer src="./config.js?v=3"></script>
-<script defer src="./app.js?v=gullak1"></script>
+<script defer src="./config.js?v=6"></script>
+<script defer src="./app.js?v=gullak6"></script>
 </head>
 <body>
 <header><a class="brand" href="#home"><span>₹</span>Gullak</a>
@@ -17,14 +17,14 @@
 <section class="intro">
 <small>✦ &nbsp; खर्च का हिसाब</small>
 <h1 lang="hi-Latn">Thoda udaao, <br><em>thoda bachaao.</em></h1>
-<p>From your morning chai to a trip with friends, keep track of what you spend and what you share.</p>
+<p>Track your daily chai, split the weekend bill and see where your rupees go.</p>
 </section>
 <section class="signin">
-<div class="flower">❊</div>
+<svg class="pot" viewBox="0 0 140 112" aria-hidden="true" fill="none" stroke-linecap="round"><ellipse cx="70" cy="103" rx="49" ry="5" fill="#eed8b4"/><g stroke="#823b22" stroke-width="2.3"><path fill="#b74625" d="M42 95h56v7H42z"/><path fill="#eb7944" d="M50 37C12 51 17 89 48 98h44c31-9 36-47-2-61Z"/><rect x="44" y="32" width="52" height="9" rx="4" fill="#fcac5d"/><path d="M58 35h24" stroke-width="4"/><circle cx="70" cy="15" r="13" fill="#ffcb54"/></g><text x="70" y="21" text-anchor="middle" fill="#75331a" font-size="17" font-weight="bold">₹</text><path d="M29 59q41 14 82 0M28 78q42 17 84 0" stroke="#fff1c6" stroke-width="3"/><path d="M29 68l10 8 9-5 10 9 12-6 12 6 10-9 9 5 10-8" stroke="#873c24" stroke-width="3"/><path stroke="#db8126" stroke-width="3" d="M19 27v14m-7-7h14m88-12v10m-5-5h10M6 58h6m-3-3v6m117-6h8m-4-4v8"/></svg>
 <h2>Namaste!</h2>
-<p>Sign in to your Gullak account.</p>
-<button id="google">Continue with Google</button>
-<div class="line"><button id="email">Email ID</button><button id="phone">Mobile number</button></div>
+<p>Sign in to Gullak</p>
+<button id="google"><span class="googleMark" aria-hidden="true">G</span>Continue with Google</button>
+<div class="or">or</div><div class="line"><button id="email">Email ID</button><button id="phone" disabled>Mobile <span class="soon">Coming soon</span></button></div>
 <form id="auth"><label id="caption" for="identity">Email ID</label><input type="email" id="identity" autocomplete="email" required placeholder="you@example.com">
 <button id="send">Email me a sign-in link</button></form>
 <p role="status" aria-live="polite"></p>
