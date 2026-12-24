@@ -242,3 +242,101 @@ section.signin{padding:21px 6%}
 #motion{flex-basis:34px;height:34px}
 }
 @media(max-width:400px){.brand{font-size:24px;gap:6px}.intro p{font-size:15px}.signin .pot{top:26px}nav a:first-child{padding:6px 8px}}
+
+
+/* Apni Toli */
+main.toli{margin-top:22px;max-width:1130px}
+.toli [hidden]{display:none!important}
+.toli-title,.tools,.toli-summary,.toli-layout,.filters,.fields,.toli summary,.group-entry{display:grid;align-items:center;gap:16px}
+.toli-title{grid-template-columns:minmax(0,1fr) auto;margin:20px 0 24px}
+.toli h2{margin:7px 0 0;line-height:1.08}
+.toli h3{margin:0;font-size:30px;line-height:1.12}
+.toli small{font:800 12px/1.5 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#91321c}
+.toli .tools{grid-template-columns:auto auto;gap:12px}
+.toli button{margin:0;padding:12px 18px}
+.toli button.plain{background:transparent;color:var(--ink);box-shadow:none;border:0;padding:5px 0;font-size:15px}
+.toli button.plain:hover{text-decoration:underline}
+.toli #invite,.toli .group-entry{background:#fffdf4;color:var(--ink)}
+.toli #new-bill{background:#11695c}
+.toli .line{margin:0}
+.toli-layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start;gap:24px}
+.toli-layout>*{min-width:0}
+.toli section:not(.intro),.toli form:not(#auth),#invite-box{padding:clamp(18px,2.3vw,30px);border-radius:20px;margin:0;background:var(--paper)}
+.toli .directory{background:#b7e4cb!important}
+.pill{background:#ffdb79;padding:4px 11px;font-size:13px;font-weight:800;border:1.5px solid;border-radius:20px;white-space:nowrap}
+.toli button.group-entry{display:grid;text-align:left;width:100%;grid-template-columns:auto minmax(0,1fr) auto;margin-top:18px;font-weight:750;font-size:18px;overflow-wrap:anywhere}
+.toli button.group-entry:hover,.toli #invite:hover{background:#ffdf9d}
+.group-entry span:last-child{font-size:25px}
+.group-actions{display:grid;gap:22px}
+.group-actions form:nth-child(2){background:#ffcab2!important}
+.group-actions button{width:100%;margin-top:16px}
+.toli label{font-size:14px}
+.toli input,.toli select{margin-top:5px;font:16px system-ui;background:#fffefa}
+.toli-summary{border:2.5px solid var(--ink);box-shadow:5px 6px var(--ink);background:var(--paper);border-radius:20px;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;align-items:stretch;gap:0;margin:0 0 28px}
+.toli-summary>div{padding:clamp(17px,2vw,27px);display:flex;flex-direction:column;gap:6px;justify-content:center}
+.toli-summary>div:first-child{color:#fff9e9;background:radial-gradient(circle at 95% 140%,transparent 34%,#ffffff19 34% 35%,transparent 35% 40%,#ffffff19 40% 41%,transparent 41%),#123f38}
+.toli-summary small{color:inherit}
+.toli-summary>div:first-child small{color:#ffda83}
+.toli-summary strong{font:bold clamp(27px,3vw,42px)/1.13 Georgia;letter-spacing:-.04em}
+.toli-summary span{font-size:14px}
+.toli-summary>div:last-child{border-left:2px dashed var(--ink)}
+.credit{color:#075947}.debit{color:#992f1b}.even{color:#24454a}
+.toli-summary .credit{background:#b7e4cb}.toli-summary .debit{background:#ffccb8}.toli-summary .even{background:#ffdf83}
+.toli #bill-form,#invite-box{margin:0 0 28px}
+#invite-box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;border:2px solid var(--ink);background:#fff5cc}
+#invite-box p{grid-column:1/-1;max-width:none;margin:0;font-size:14px}
+#invite-box label{min-width:0;margin:0}
+#invite-box input{font-family:monospace}
+.fields{grid-template-columns:1.5fr 1fr 1fr 1fr;margin:3px 0 22px}
+.fields label{min-width:0}
+#split-preview{font-size:15px;color:#145747;font-weight:650;flex:1 1 240px}
+.filters{grid-template-columns:minmax(0,1fr) minmax(135px,36%);gap:9px;margin:15px 0}
+.filters select,.filters input{padding:10px 9px;width:100%;height:46px}
+.toli details{border-top:1.5px dashed #c7b99c}
+.toli summary{cursor:pointer;grid-template-columns:auto minmax(0,1fr) auto 12px;padding:17px 0;gap:12px;list-style:none}
+.toli summary::-webkit-details-marker{display:none}
+.toli summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.toli details[open]>summary:after{transform:rotate(225deg)}
+.toli summary:hover b{color:#a43820}
+.token{display:grid;place-items:center;width:42px;height:42px;background:#ffdb86;border:1.5px solid var(--ink);border-radius:50%;font-size:20px}
+.toli :nth-child(3n+2)>summary .token,.group-entry:nth-child(odd) .token{background:#b7e4cb}
+.toli :nth-child(3n)>summary .token{background:#ffc5ad}
+.toli .right{text-align:right;max-width:14ch}
+.toli sub{display:block;font-size:13px;color:#536059;margin-top:3px;line-height:1.4}
+.toli .receipt,.person .line{background:#f5ecd6;border-radius:12px;padding:15px;font-size:14px;margin:0 0 14px}
+.receipt .line{padding-top:8px}
+.receipt button[data-delete]{background:transparent;color:#a6321e;padding:10px 0 0;font-size:14px}
+.balances p{margin:6px 0 18px;font-size:14px}
+.person .token{height:32px;width:32px;font-size:15px;font-weight:750}
+.person summary{font-size:14px;gap:8px}
+.person summary span:last-child{text-align:right;max-width:15ch;font-weight:650}
+.no-bills{text-align:center;padding:35px 0}
+.no-bills span{font-size:44px}
+.no-bills p{margin:12px auto 0}
+@media(max-width:900px){
+.toli-layout{grid-template-columns:minmax(0,1fr)}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.balances{grid-row:1}
+.balances:has(.person:nth-child(7)){max-height:310px;overflow:auto}
+}
+@media(max-width:680px){
+main.toli{width:91%}
+.toli-title{grid-template-columns:100%;gap:18px}
+.tools{grid-template-columns:1fr 1.5fr!important}
+.toli-summary{grid-template-columns:1fr 1fr}
+.toli-summary>div{padding:14px;min-width:0}
+.toli-summary>div:first-child{grid-column:1/-1}
+.toli-summary>div:first-child strong{font-size:34px}
+.toli-summary strong{font-size:clamp(20px,5.4vw,30px)}
+.toli-summary small{font-size:11px}
+.toli-summary span{font-size:12px}
+.toli h3{font-size:26px}
+.toli summary{gap:8px;font-size:14px}
+.toli sub{font-size:12px}
+.toli .token{height:32px;width:32px;font-size:15px}
+#invite-box,.filters{grid-template-columns:100%}
+.filters{gap:4px}
+.toli #bill-form button:not(.plain){width:100%}
+.toli .right{max-width:10ch}
+}
+@media(max-width:440px){.fields{grid-template-columns:100%;gap:2px}.person summary span:last-child{max-width:11ch}}
