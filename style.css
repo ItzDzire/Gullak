@@ -410,3 +410,17 @@ span[lang="hi"]{font:700 1.25rem/1.6 "Noto Sans Devanagari","Nirmala UI",Mangal,
  .editor .tools button,.tools a{font-size:12px;padding:8px}
  .editor pre{font-size:12px;padding-left:4.8em}
 }
+
+/* Hindi display type */
+body span[lang="hi"],body .desi[lang="hi"],body .coin-loader{
+ font-family:"Baloo 2","Noto Sans Devanagari","Nirmala UI",Mangal,system-ui,sans-serif;
+ letter-spacing:normal;word-spacing:normal;line-height:1.35;text-transform:none
+}
+body span[lang="hi"]{font-weight:750;padding-top:.09em}
+body .desi[lang="hi"]{font-weight:800;text-wrap:balance}
+body .signin h2.desi{font-size:clamp(1.7rem,3vw,2.2rem)}
+body .intro small span[lang="hi"]{font-size:clamp(1.18rem,2vw,1.45rem)}
+body span.bol[lang="hi"]{display:block;font-weight:600;line-height:1.48;font-size:clamp(1.2rem,1.65vw,1.45rem)}
+body .spaces span.bol[lang="hi"]{font-weight:700;margin-bottom:.3em}
+body .no-bills h3 span[lang="hi"]{font-size:1.35rem}
+body .coin-loader{font-size:16px}
