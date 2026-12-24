@@ -340,3 +340,33 @@ main.toli{width:91%}
 .toli .right{max-width:10ch}
 }
 @media(max-width:440px){.fields{grid-template-columns:100%;gap:2px}.person summary span:last-child{max-width:11ch}}
+
+/* Coin feedback stays outside the active form and never intercepts a tap. */
+.coin-loader:not([hidden]){
+  position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  z-index:9998;pointer-events:none;display:flex;align-items:center;gap:10px;padding:9px 17px 9px 10px;
+  border:2px solid var(--ink);border-radius:32px;background:var(--ink);color:var(--paper);
+  box-shadow:0 4px #ed973f;font-size:14px;font-weight:750;white-space:nowrap
+}
+.coin-loader:before{content:'₹';display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd665;color:var(--ink);box-shadow:inset 0 0 0 2px #efa02c}
+.coin-burst{position:fixed;pointer-events:none;z-index:9999;width:0;height:0}
+@keyframes gullakFlip{50%{transform:translateY(-4px) rotateY(180deg)}to{transform:rotateY(360deg)}}
+@keyframes gullakRing{from{transform:scale(.15)}to{transform:scale(1.45);opacity:0}}
+@keyframes gullakStars{from{transform:scale(.2) rotate(-25deg)}to{transform:scale(1.35) rotate(16deg);opacity:0}}
+@keyframes unfoldBill{from{opacity:0;translate:0 -7px}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) .coin-loader:before{animation:gullakFlip 1.1s ease-in-out infinite}
+ body:not(.still) .coin-burst:before,body:not(.still) .coin-burst:after{content:'';position:absolute;border-radius:50%}
+ body:not(.still) .coin-burst:before{inset:-18px;border:2px solid #ffc034;animation:gullakRing .4s ease-out both}
+ body:not(.still) .coin-burst:after{inset:-3px;box-shadow:22px -17px #ffbd2e,-21px 16px #ffbd2e,-17px -22px #ef643b,17px 22px #ef643b,30px 4px #0da581,-30px -4px #0da581;animation:gullakStars .54s ease-out both}
+ body:not(.still) :is(button:enabled,.button,summary,#profile-form fieldset label){transition:translate .16s ease,transform .2s,box-shadow .18s,background-color .18s}
+ body:not(.still) :is(#bill-form,#invite-box):not([hidden]),body:not(.still) .receipt[open]>:not(summary){animation:unfoldBill .26s ease-out}
+ @media(hover:hover){
+  body:not(.still) :is(button:enabled,.button,#profile-form fieldset label):hover{translate:0 -2px}
+  body:not(.still) :is(.receipt,.person,.line){transition:box-shadow .2s,translate .2s}
+  body:not(.still) :is(.receipt,.person,.line):hover{box-shadow:inset 4px 0 #ee982c;translate:2px 0}
+ }
+ body:not(.still) :is(button:enabled,.button,summary,#profile-form fieldset label):active{translate:0 2px;transition-duration:60ms}
+}
+body.still *{transition:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
