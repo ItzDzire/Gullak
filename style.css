@@ -437,3 +437,21 @@ html:not([lang="hi"]) .spaces .bol{font-weight:750}
 html:not([lang="hi"]) .code-title span{font-weight:750}
 html[lang="hi-Latn"] .intro h1{font-size:clamp(40px,6vw,82px)}
 @media(max-width:760px){body header{flex-wrap:wrap}body header nav{flex-basis:100%;justify-content:space-between;gap:8px}#language{margin-left:auto}body .toli-title{flex-wrap:wrap}.tools{flex-wrap:wrap}}
+
+/* Hindi sign lettering. Keep the natural joins within each syllable. */
+html[lang="hi"] body :is(h1,h2,h3,em,button,label,a,p,small,summary,select,input,aside,output,sub,span,div,nav,article){
+ letter-spacing:0;word-spacing:0
+}
+html[lang="hi"] body :is(.intro h1,.intro h1 em,h2:not(.ledger h2),h3,.intro small span[lang="hi"],.code-title span[lang="hi"],.spaces small span[lang="hi"],.toli-title small span[lang="hi"],.identity-card small span[lang="hi"]){
+ font-family:"Yatra One","Baloo 2","Noto Sans Devanagari",sans-serif;
+ font-weight:400;line-height:1.23;letter-spacing:0;word-spacing:0
+}
+html[lang="hi"] body .intro h1{
+ line-height:1.13;margin-block:.26em .22em;
+ text-shadow:0 .025em #fff6da,.025em .055em #f4bb61
+}
+html[lang="hi"] body .intro h1 em{line-height:inherit;font-style:normal}
+html[lang="hi"] body span[lang="hi"]{padding-top:0;letter-spacing:0;word-spacing:0}
+html[lang="hi"] body span.bol[lang="hi"]{line-height:1.32}
+html[lang="hi"] body .intro small{gap:7px;padding:7px 14px 5px}
+html[lang="hi"] body :is(.signin h2.desi,.code-title h2){text-shadow:1px 2px #ffda8b}
