@@ -185,7 +185,7 @@ async function start(){
     location.replace(base);return
   }
   if(session&&!guardSession(session))return
-  if(path==='/source'){sourcePage();return}
+  if(path==='/source'){sourcePage(!!session);return}
   if(!session){login();return}
   if(!['/home','/groups','/personal','/profile'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
@@ -305,7 +305,7 @@ document.addEventListener('click',event=>{
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
-  root.innerHTML = '<small>✦ &nbsp; नमस्ते'+(profileName()?', '+escapeText(profileName()):'')+'</small><h2>What are you tracking?</h2><div class="grid spaces">' +
+  root.innerHTML = '<small>✦ <span lang="hi">नमस्ते</span>'+(profileName()?', '+escapeText(profileName()):'')+'</small><h2>What are you tracking?</h2><div class="grid spaces">' +
     '<section><small>MERI JEB · PRIVATE</small><h3>Personal spending</h3><p>Log your daily expenses and see where your money goes by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
     '<section><small>APNI TOLI · SHARED</small><h3>Group spending</h3><p>Join friends with an invite code, split bills and check everyone’s balance.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
 } else if (path === '/source') {
@@ -316,35 +316,85 @@ if (path === '/home') {
 }
 
 }
-async function sourcePage() {
-  const files = ['index.html','style.css','app.js','jaipur.svg','config.js']
-  root.innerHTML = '<a href="#login">← Login</a><h2>Source code</h2><p>Explore the frontend. Sign-in and shared storage run on the hosted server.</p><label>File<select>' +
-    files.map(f=>'<option>'+f+'</option>').join('') +
-    '</select></label><div class="line"><button>Copy code</button><a download>Download file ↓</a></div><pre tabindex="0"></pre>'
-  const select = root.querySelector('select'), pre = root.querySelector('pre'), button = root.querySelector('button')
-  select.onchange = async () => {
-    const file = select.value
-    root.querySelector('[download]').href = './'+file
-    button.disabled = true
-    button.textContent = 'Copy code'
-    pre.textContent = 'Loading…'
-    try {
-      const code = await during('Loading code…',async()=>{
-        const response = await fetch('./'+file)
-        if (!response.ok) throw Error()
+function sourcePage(signedIn){
+  const files=[
+    ['index.html','HTML','<>','#ff996a'],['style.css','CSS','#','#81ceff'],
+    ['app.js','JavaScript','JS','#ffd35b'],['jaipur.svg','SVG','◇','#e7aaff'],
+    ['config.js','JavaScript','{}','#82e3bf']
+  ]
+  root.className='workshop'
+  root.innerHTML=`
+    <a href="${signedIn?'#home':'#login'}">← ${signedIn?'All spaces':'Login'}</a>
+    <div class="code-title"><h2>Source code</h2><span lang="hi">कोड की दुकान</span></div>
+    <div class="editor">
+      <div class="files" role="group" aria-label="Source files"></div>
+      <div class="tools">
+        <strong aria-live="polite"></strong>
+        <button id="wrap" aria-pressed="false">↵ Wrap</button>
+        <button id="copy">Copy code</button>
+        <a download>Download ↓</a>
+      </div>
+      <pre tabindex="0" aria-label="File contents" dir="ltr"></pre>
+      <div class="code-foot"><span>Gullak / frontend</span><a href="https://github.com/ItzDzire/Gullak" target="_blank" rel="noopener">View on GitHub ↗</a></div>
+    </div>`
+  const get=s=>root.querySelector(s)
+  const pre=get('pre'), copy=get('#copy'), wrap=get('#wrap'), download=get('[download]')
+  let source='',version=0
+  const tokens=/(<!--.*?-->|\/\*.*?\*\/|\/\/.*$)|("[^"]*"|'[^']*'|`[^`]*`)|(\b(?:function|let|const|return|if|else|await|async|try|catch|true|false|new|for|of)\b|<\/?[\w-]+|#[\da-f]{3,8}\b)|(\b\d+(?:\.\d+)?(?:px|rem|em|vh)?\b)/gi
+  function highlight(line){
+    if(line.length>=4000)return escapeText(line)
+    let html='',end=0
+    for(const m of line.matchAll(tokens)){
+      html+=escapeText(line.slice(end,m.index))+'<span class="tok'+m.findIndex((v,i)=>i&&v!==undefined)+'">'+escapeText(m[0])+'</span>'
+      end=m.index+m[0].length
+    }
+    return html+escapeText(line.slice(end))
+  }
+  async function openFile(index){
+    const request=++version
+    const [file,language]=files[index]
+    Array.from(get('.files').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+    copy.disabled=true
+    copy.textContent='Copy code'
+    download.href='./'+file
+    get('strong').textContent=language
+    pre.textContent='Loading…'
+    try{
+      const code=await during('Loading code…',async()=>{
+        const response=await fetch('./'+file,{cache:'no-cache'})
+        if(!response.ok)throw Error()
         return response.text()
       })
-      if (select.value !== file) return
-      pre.textContent = code
-      pre.scrollTop = 0
-      button.disabled = false
-    } catch { pre.textContent = 'Could not load this file. Please refresh.' }
+      if(request!==version)return
+      source=code
+      const lines=code.replace(/\r?\n$/,'').split(/\r?\n/)
+      pre.innerHTML=lines.map(line=>'<span class="rowcode">'+highlight(line)+'</span>').join('\n')
+      pre.scrollTop=pre.scrollLeft=0
+      get('strong').textContent=language+' · '+lines.length+' lines · '+(new Blob([code]).size/1024).toFixed(1)+' KB'
+      copy.disabled=false
+    }catch{
+      if(request===version)pre.textContent='Could not load '+file+'. Select the file again to retry.'
+    }
   }
-  button.onclick = async () => {
-    try { await navigator.clipboard.writeText(pre.textContent); button.textContent = 'Copied ✓' }
-    catch { window.getSelection().selectAllChildren(pre); button.textContent = 'Press Ctrl/Cmd + C' }
+  files.forEach(([name,,icon,color],i)=>{
+    const b=document.createElement('button')
+    b.innerHTML='<b aria-hidden="true" style="color:'+color+'">'+escapeText(icon)+'</b> '+name
+    b.onclick=()=>openFile(i)
+    get('.files').append(b)
+  })
+  wrap.onclick=()=>wrap.setAttribute('aria-pressed',String(pre.classList.toggle('wrapped')))
+  copy.onclick=async()=>{
+    const request=version
+    try{
+      await navigator.clipboard.writeText(source)
+      if(request===version)copy.textContent='Copied ✓'
+    }catch{
+      if(request!==version)return
+      window.getSelection().selectAllChildren(pre)
+      copy.textContent='Ctrl/Cmd + C'
+    }
   }
-  select.onchange()
+  openFile(0)
 }
 
 async function update(values = {}) {
