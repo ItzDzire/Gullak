@@ -584,3 +584,38 @@ body[data-theme=night] #root .toli-summary small{color:#ffdc94!important}
  body[data-theme] header .brand{margin-right:auto}
  body[data-theme] header #language{margin-left:0}
 }
+
+/* Expense dates and budget periods share the active menu palette. */
+body #root input:is([type=date],[type=month])[hidden]{display:none!important}
+body[data-theme] #root#root button.calendar-field{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;padding:12px 14px;margin:5px 0 0;min-height:48px;text-align:left;
+ background:var(--menu)!important;color:var(--menu-ink)!important;border:1.5px solid var(--menu-edge)!important;
+ box-shadow:0 2px var(--menu-shadow);border-radius:11px;font:inherit;font-weight:600
+}
+.calendar-field:after{content:"";width:21px;height:21px;background:var(--menu-mark);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2'/%3E%3C/svg%3E") center/contain no-repeat}
+body[data-theme] #root#root button.calendar-field:hover{background:var(--menu-hot)!important}
+dialog#datebook{
+ color:var(--menu-ink);background:var(--menu);border:2px solid var(--menu-edge);border-radius:24px;
+ margin:auto;width:min(94vw,390px);max-width:96vw;max-height:92dvh;padding:clamp(10px,3vw,20px);
+ box-shadow:0 7px var(--menu-shadow),0 18px 58px #0c162544
+}
+#datebook::backdrop{background:#0c142962;backdrop-filter:blur(3px)}
+.cal-head,.cal-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:14px 0}
+.cal-grid.months{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+body[data-theme] #datebook .cal-grid small{font-size:12px;letter-spacing:0;text-align:center;color:var(--menu-mark)!important;padding:6px 0}
+body[data-theme] dialog#datebook button{
+ min-width:0;min-height:40px;padding:6px;margin:0;background:transparent;border:none;box-shadow:none;color:var(--menu-ink);border-radius:11px;font:650 15px/1.3 system-ui
+}
+body[data-theme] #datebook .cal-head button[data-step]{font-size:25px;width:42px;background:var(--menu-hot)}
+body[data-theme] #datebook .cal-head button[data-heading]{font-size:19px;opacity:1}
+body[data-theme] #datebook .cal-grid button.now{box-shadow:inset 0 0 0 1.5px var(--menu-mark)}
+body[data-theme] #datebook .cal-grid button[aria-pressed=true],body[data-theme] #datebook .cal-foot button[data-now]{background:var(--menu-on);font-weight:800}
+body[data-theme] dialog#datebook button:enabled:hover{background:var(--menu-hot)}
+#datebook button:focus-visible{outline:2px solid var(--menu-mark);outline-offset:-2px}
+body[data-theme] #datebook .cal-foot{border-top:1px dashed var(--menu-edge);padding-top:12px}
+body[data-theme] #datebook .cal-foot button{padding:7px 16px}
+.toli bdi{overflow-wrap:anywhere}
+body #root .planner section form{border:0;box-shadow:none;padding:0;background:transparent!important}
+@media(prefers-reduced-motion:no-preference){body:not(.still) #datebook[open]{animation:enterGullak .18s ease-out}}
