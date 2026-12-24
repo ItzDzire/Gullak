@@ -65,7 +65,7 @@ function login(){
       let number=value.replace(/[\s()-]/g,'')
       if(mobile && /^\d{10}$/.test(number))number='+91'+number
       if(mobile && !/^\+[1-9]\d{7,14}$/.test(number))throw Error('Enter 10 Indian digits or include your country code.')
-      const {error}=await client.auth.signInWithOtp(mobile?{phone:number}:{email:value,options:{emailRedirectTo:base}})
+      const {error}=await client.auth.signInWithOtp(mobile?{phone:number}:{email:value.trim().toLowerCase(),options:{emailRedirectTo:base}})
       if(error)throw error
       if(!mobile){status.textContent='Check your inbox for a sign-in link.';return}
       phone=number
@@ -88,9 +88,19 @@ async function start(){
     location.replace(base);return
   }
   if(!session){login();return}
-  if(!['/home','/groups','/personal'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
+  if(!['/home','/groups','/personal','/profile'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
-  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.replace(base)})
+  client.auth.onAuthStateChange((event,next)=>{
+    if(event==='SIGNED_OUT')location.replace(base)
+    else if(next && next.user.id!==session.user.id)location.reload()
+  })
+  current=session.user
+  const profileLink=document.createElement('a')
+  profileLink.href='#profile'
+  profileLink.id='profile-link'
+  document.querySelector('nav').insertBefore(profileLink,document.querySelector('#logout'))
+  refreshBadge()
+  if(path==='/profile'){showProfile();return}
   renderPage()
 }
 const group = path === '/groups'
@@ -99,10 +109,71 @@ const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<'
 const money = paise => (paise/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})
 let team = '', loading = false
 
+let current
+const icons=['🪙','🪁','☕','🪷','🦚','🥭']
+const profileName=()=>String(current.user_metadata?.gullak_name||current.user_metadata?.full_name||current.user_metadata?.name||'').trim().slice(0,40)
+const avatar=()=>icons.includes(current.user_metadata?.gullak_icon)?current.user_metadata.gullak_icon:icons[0]
+function refreshBadge(){
+  const link=document.querySelector('#profile-link')
+  link.innerHTML='<span aria-hidden="true">'+avatar()+'</span> Profile'
+  link.title=profileName()||'My profile'
+}
+function showProfile(){
+  const email=current.email||''
+  const google=current.identities?.some(identity=>identity.provider==='google')
+  root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small>MERI PEHCHAAN</small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p></section>'+
+  '<form id="profile-form"><h3>My profile</h3><label>Display name<input name="nickname" autocomplete="nickname" maxlength="40" required placeholder="Your name"></label>'+
+  '<fieldset><legend>Choose your avatar</legend>'+icons.map((icon,i)=>'<label><input type="radio" name="icon" aria-label="'+['Coin','Kite','Chai','Lotus','Peacock','Mango'][i]+'" value="'+icon+'"><span aria-hidden="true">'+icon+'</span></label>').join('')+'</fieldset>'+
+  '<p>Your name and avatar are private. Groups still use member numbers.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
+  const form=root.querySelector('#profile-form')
+  const status=form.querySelector('[role=status]')
+  const button=form.querySelector('button')
+  root.querySelector('#address').textContent=email||current.phone||''
+  root.querySelector('#methods').textContent=[current.email_confirmed_at?'Email verified':'',google?'Google linked':''].filter(Boolean).join(' · ')
+  form.elements.nickname.value=profileName()
+  form.elements.icon.value=avatar()
+  function preview(){
+    root.querySelector('#portrait').textContent=form.elements.icon.value
+    root.querySelector('#preview-name').textContent=form.elements.nickname.value.trim()||'My Gullak'
+    status.textContent=''
+  }
+  preview()
+  form.oninput=preview
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    const name=form.elements.nickname.value.trim()
+    if(!name){status.textContent='Enter a display name.';return}
+    button.disabled=true
+    status.textContent='Saving…'
+    try{
+      const {data,error}=await client.auth.updateUser({data:{gullak_name:name,gullak_icon:form.elements.icon.value}})
+      if(error)throw error
+      if(data.user.id!==current.id){location.reload();return}
+      current=data.user
+      refreshBadge()
+      status.textContent='Profile saved.'
+    }catch(error){status.textContent=error.message||'Could not save. Try again.'}
+    finally{button.disabled=false}
+  }
+}
+const motion=document.createElement('button')
+motion.id='motion'
+motion.type='button'
+document.querySelector('header').append(motion)
+let paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false
+try{paused=paused||localStorage.getItem('gullak-motion')==='off'}catch{}
+function setMotion(){
+  document.body.classList.toggle('still',paused)
+  motion.textContent=paused?'▶':'Ⅱ'
+  motion.title=paused?'Play animations':'Pause animations'
+  motion.setAttribute('aria-label',motion.title)
+}
+motion.onclick=()=>{paused=!paused;setMotion();try{localStorage.setItem('gullak-motion',paused?'off':'on')}catch{}}
+setMotion()
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
-  root.innerHTML = '<small>✦ &nbsp; नमस्ते</small><h2>What are you tracking?</h2><div class="grid spaces">' +
+  root.innerHTML = '<small>✦ &nbsp; नमस्ते'+(profileName()?', '+escapeText(profileName()):'')+'</small><h2>What are you tracking?</h2><div class="grid spaces">' +
     '<section><small>MERI JEB · PRIVATE</small><h3>Personal spending</h3><p>Log your daily expenses and see where your money goes by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
     '<section><small>APNI TOLI · SHARED</small><h3>Group spending</h3><p>Join friends with an invite code, split bills and check everyone’s balance.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
 } else if (path === '/source') {
@@ -201,7 +272,7 @@ function render({members,groups,rows}) {
 
 root.addEventListener('submit', event=>{
   event.preventDefault()
-  if(event.target.id==='auth')return
+  if(event.target.id==='auth'||event.target.id==='profile-form')return
   const values = Object.fromEntries(new FormData(event.target))
   if (values.code) values.code = values.code.trim().toUpperCase()
   if (values.amount) values.amount = Math.round(Number(values.amount)*100)
