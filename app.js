@@ -228,45 +228,136 @@ async function update(values = {}) {
   } finally { root.inert = false; loading = false }
 }
 
-function render({members,groups,rows}) {
-  root.innerHTML = back+'<h2>'+(group?'Group':'Personal')+' spending</h2>'
-  if (group && !team) {
-    root.innerHTML += '<h3>Your groups</h3>'+(groups.length ? groups.map(g=>'<button data-team="'+escapeText(g.code)+'">'+escapeText(g.title)+' →</button> ').join('') : '<p>No groups yet. Create one or join with a code.</p>')+
-      '<div class="grid"><form data-action="create"><label>Group name<input name="title" maxlength="70" required></label><button>Create group</button></form>'+
-      '<form data-action="join"><label>Invite code<input name="code" required></label><button>Join group</button></form></div>'
+const categories = ['Food','Metro','Cab','Shopping','Entertainment','Bills','Other']
+const billIcons = ['🍽️','🚇','🚕','🛍️','🎬','🧾','🪙']
+function portion(amount, count, index){
+  if(index<0 || !count) return 0
+  return Math.floor(amount/count)+Number(index<amount%count)
+}
+function showGroups({groups,members,rows}){
+  root.classList.add('toli')
+  const esc=escapeText
+  if(!team){
+    root.innerHTML=back+`
+    <div class="toli-title"><div><small>APNI TOLI</small><h2>Group spending</h2></div></div>
+    <div class="toli-layout">
+      <section class="directory"><div class="line"><h3>Your groups</h3><span class="pill">${groups.length}</span></div>
+      ${groups.length?groups.map((g,i)=>`<button class="group-entry" data-team="${esc(g.code)}"><span class="token">${['🪁','☕','🛺','🌴','🏏'][i%5]}</span><span>${esc(g.title)}</span><span>→</span></button>`).join(''):
+      '<div class="no-bills"><span>🛺</span><h3>Room for the whole gang</h3><p>Create a group for a trip, flat or chai break. Already invited? Enter the code to join.</p></div>'}</section>
+      <div class="group-actions"><form data-action="create"><h3>New group</h3><label>Group name<input name="title" maxlength="70" required pattern=".*\\S.*" placeholder="e.g. Goa trip"></label><button>＋ Create group</button></form>
+      <form data-action="join"><h3>Got an invite?</h3><label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" placeholder="Paste your code"></label><button>Join group →</button></form></div>
+    </div>`
     return
   }
-  const label = i => members[i]?.me ? 'You' : 'Member '+(i+1)
-  if (group) {
-    const current = groups.find(g=>g.code===team)
-    root.innerHTML += '<div class="line"><button data-team="">← Groups</button><button data-team="'+team+'">Refresh</button></div><h3>'+escapeText(current.title)+'</h3>Invite code <b>'+team+'</b><p>Share only with people you want in the group. Each new bill is split equally among current members.</p>'
+  const title=groups.find(g=>g.code===team)?.title||'Group'
+  const me=members.find(m=>m.me)?.id
+  const people=new Map(members.map((m,i)=>[m.id,{...m,label:m.me?'You':'Member '+(i+1),number:i+1,paid:0,share:0}]))
+  let total=0
+  const bills=rows.map(r=>{
+    const ids=JSON.parse(r.shares)
+    const payer=people.get(r.payer)
+    if(payer)payer.paid+=r.amount
+    total+=r.amount
+    ids.forEach((id,i)=>{const p=people.get(id);if(p)p.share+=portion(r.amount,ids.length,i)})
+    return {...r,ids,by:payer?.label||'Former member'}
+  })
+  const self=people.get(me)
+  const net=self.paid-self.share
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+  const options=categories.map(c=>'<option>'+c+'</option>').join('')
+  const direction=n=>n>0?'credit':n<0?'debit':'even'
+  root.innerHTML=`
+  <div class="line top-tools"><button class="plain" data-team="">← All groups</button><button class="plain" data-team="${esc(team)}">↻ Refresh</button></div>
+  <div class="toli-title"><div><small>APNI TOLI · ${members.length} MEMBER${members.length===1?'':'S'}</small><h2>${esc(title)}</h2></div>
+  <div class="tools"><button id="invite" aria-controls="invite-box" aria-expanded="false">Invite</button><button id="new-bill" aria-controls="bill-form" aria-expanded="false">＋ Add bill</button></div></div>
+  <div id="invite-box" hidden><label>Group invite code<input readonly value="${esc(team)}"></label><button id="copy-invite">Copy code</button><p>Anyone with this code can join and see past bills. Share it privately.</p></div>
+  <div class="toli-summary">
+    <div><small>Group total</small><strong>${money(total)}</strong><span>${bills.length} bill${bills.length===1?'':'s'} · All time</span></div>
+    <div><small>You paid</small><strong>${money(self.paid)}</strong><span>Your share · ${money(self.share)}</span></div>
+    <div class="${direction(net)}"><small>${net>0?'You get back':net<0?'You owe':'All settled'}</small><strong>${money(Math.abs(net))}</strong><span>${net>0?'Ahead on payments':net<0?'Your outstanding balance':'Nothing pending for you'}</span></div>
+  </div>
+  <form id="bill-form" data-action="add" hidden>
+    <div class="line"><h3>Add a bill you paid</h3><button type="button" class="plain" id="cancel-bill">Cancel ✕</button></div>
+    <div class="fields"><label>Description<input name="title" required maxlength="70" placeholder="e.g. Dinner at the dhaba"></label>
+    <label>Amount (₹)<input name="amount" type="number" min=".01" max="1000000000" step=".01" inputmode="decimal" placeholder="0.00" required></label>
+    <label>Category<select name="category">${options}</select></label><label>Date<input type="date" name="day" value="${today}" required></label></div>
+    <div class="line"><output id="split-preview" aria-live="polite"></output><button>Save bill →</button></div>
+  </form>
+  <div class="toli-layout">
+    <section class="bill-book"><div class="line"><h3>Group bills</h3><span class="pill" id="bill-count" aria-live="polite"></span></div>
+      <div class="filters"><input id="find-bill" type="search" aria-label="Search bills by name or payer" placeholder="Search bills or payer…"><select aria-label="Filter by category" id="category-filter"><option value="">All categories</option>${options}</select></div>
+      <div id="bill-list"></div>
+    </section>
+    <section class="balances"><h3>Who owes what?</h3><p>Paid minus share, across all bills.</p>
+    ${Array.from(people.values()).sort((a,b)=>Number(b.me)-Number(a.me)).map(p=>{
+      const n=p.paid-p.share
+      return `<details class="person"><summary><span class="token">${p.me?'★':p.number}</span><b>${p.label}</b><span class="${direction(n)}">${!n?'Settled':(n>0?'Gets back ':'Owes ')+money(Math.abs(n))}</span></summary><div class="line"><span>Paid ${money(p.paid)}</span><span>Share ${money(p.share)}</span></div></details>`
+    }).join('')}
+    </section>
+  </div>`
+  const get=id=>root.querySelector('#'+id)
+  function toggle(trigger,panel){
+    panel.hidden=!panel.hidden
+    trigger.setAttribute('aria-expanded',String(!panel.hidden))
+    if(!panel.hidden) panel.querySelector('input').focus()
+    else trigger.focus()
   }
+  get('invite').onclick=()=>toggle(get('invite'),get('invite-box'))
+  get('copy-invite').onclick=async e=>{
+    try{await navigator.clipboard.writeText(team);e.target.textContent='Copied ✓'}
+    catch{get('invite-box').querySelector('input').select();e.target.textContent='Select & copy'}
+  }
+  const form=get('bill-form')
+  get('cancel-bill').onclick=get('new-bill').onclick=()=>toggle(get('new-bill'),form)
+  function preview(){
+    const sum=Math.round(Number(form.elements.amount.value)*100)
+    const count=members.length,extra=sum%count
+    get('split-preview').textContent=count===1?'Only you are in this group. Invite others before adding a shared bill.':
+      sum>0?(extra?extra+' × '+money(Math.ceil(sum/count))+' + '+(count-extra)+' × '+money(Math.floor(sum/count)):money(sum/count)+' each')+' · '+count+' members':'Split equally among '+count+' members'
+  }
+  form.oninput=preview
+  preview()
+  function filter(){
+    const query=get('find-bill').value.trim().toLowerCase(),cat=get('category-filter').value
+    const filtered=bills.filter(b=>(!cat||b.category===cat)&&(b.title+' '+b.by).toLowerCase().includes(query))
+    get('bill-count').textContent=filtered.length+' of '+bills.length
+    get('bill-list').innerHTML=filtered.map(b=>{
+      const date=new Date(b.day+'T12:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})
+      const mine=b.ids.indexOf(me)
+      return `<details class="bill"><summary>
+        <span class="token" aria-hidden="true">${billIcons[categories.indexOf(b.category)]||'🧾'}</span>
+        <span><b>${esc(b.title)}</b><sub>${date} · ${b.by==='You'?'You paid':'Paid by '+b.by}</sub></span>
+        <span class="right"><b>${money(b.amount)}</b><sub>${esc(b.category)}</sub></span>
+      </summary><div class="receipt"><b>Equal split · ${b.ids.length} member${b.ids.length===1?'':'s'}</b>
+        ${b.ids.map((id,i)=>`<div class="line"><span>${people.get(id)?.label||'Former member'}</span><b>${money(portion(b.amount,b.ids.length,i))}</b></div>`).join('')}
+        ${mine<0?'<p>You were not part of this split.</p>':''}
+        ${b.mine?'<button data-delete="'+b.id+'">Delete bill</button>':''}
+      </div></details>`
+    }).join('')||'<div class="no-bills"><span>🧾</span><h3>'+(rows.length?'No matching bills':'No bills yet')+'</h3><p>'+(rows.length?'Try another name or category.':'Choose + Add bill to log your first shared expense.')+'</p></div>'
+  }
+  get('find-bill').oninput=get('category-filter').onchange=filter
+  filter()
+}
+
+function render({members,groups,rows}) {
+  if(group) return showGroups({members,groups,rows})
+  root.innerHTML=back+'<h2>Personal spending</h2>'
   const total = rows.reduce((sum,r)=>sum+r.amount,0)
   let summary = '<small>ALL-TIME SPENDING</small><h2>'+money(total)+'</h2>'
-  if (group) {
-    members.forEach((member,i)=>{
-      let balance = 0
-      for (const bill of rows) {
-        const ids = JSON.parse(bill.shares), index = ids.indexOf(member.id)
-        if (bill.payer === member.id) balance += bill.amount
-        if (index >= 0) balance -= Math.floor(bill.amount/ids.length) + Number(index < bill.amount%ids.length)
-      }
-      summary += '<p>'+label(i)+' · '+(balance===0?'Settled':(balance>0?'Gets back ':'Owes ')+money(Math.abs(balance)))+'</p>'
-    })
-  } else {
+  {
     for (const category of new Set(rows.map(r=>r.category))) {
       const subtotal = rows.reduce((sum,r)=>sum+(r.category===category?r.amount:0),0)
       summary += '<div class="breakdown"><div class="line"><span>'+escapeText(category)+'</span><b>'+money(subtotal)+'</b></div><progress aria-label="'+escapeText(category)+'" value="'+subtotal+'" max="'+total+'"></progress></div>'
     }
   }
   const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
-  root.innerHTML += '<div class="grid ledger"><section>'+summary+'</section><form data-action="add"><h3>'+(group?'Add a bill you paid':'Add an expense')+'</h3>'+
+  root.innerHTML += '<div class="grid ledger"><section>'+summary+'</section><form data-action="add"><h3>'+'Add an expense'+'</h3>'+
     '<label>Description<input name="title" maxlength="70" placeholder="e.g. Masala chai" required></label>'+
     '<label>Amount (₹)<input name="amount" type="number" min=".01" step=".01" required></label>'+
     '<label>Category<select name="category">'+['Food','Metro','Cab','Shopping','Entertainment','Bills','Other'].map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+
     '<label>Date<input name="day" type="date" value="'+today+'" required></label><button>+ Add expense</button></form></div>'+
     '<div class="line history"><h3>Expense history</h3><span>'+rows.length+(rows.length===1?' entry':' entries')+'</span></div>'+(rows.length?rows.map(r=>'<article class="expense"><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
-      escapeText(r.day)+' · '+escapeText(r.category)+(group?' · Paid by '+label(members.findIndex(m=>m.id===r.payer)):'')+
+      escapeText(r.day)+' · '+escapeText(r.category)+
       (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article>No expenses yet. Add your first one above.</article>')
 }
 
@@ -283,3 +374,4 @@ root.addEventListener('click', event=>{
   if (action?.team !== undefined) update({code:action.team})
   if (action?.delete && confirm('Delete this expense?')) update({action:'delete',id:Number(action.delete)})
 })
+
