@@ -178,7 +178,7 @@ function login(){
 async function start(){
   if(path==='/source'&&!client){sourcePage();return}
   if(!client){login();root.querySelector('[role=status]').textContent='Sign-in is awaiting provider setup. No details will be sent.';root.querySelectorAll('button,input').forEach(el=>el.disabled=true);return}
-  const {data:{session}}=await during("Gullak khul rahi hai…",()=>client.auth.getSession())
+  const {data:{session}}=await during("बस, गुल्लक खुलने वाली है…",()=>client.auth.getSession())
   if(path==='/logout'){
     const {error}=await during("Signing out…",()=>client.auth.signOut({scope:'local'}))
     if(error){alert(error.message);return}
@@ -216,7 +216,7 @@ function refreshBadge(){
 function showProfile(){
   const email=current.email||''
   const google=current.identities?.some(identity=>identity.provider==='google')
-  root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small>MERI PEHCHAAN</small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p><button id="enroll" type="button">Create passkey</button><p id="key-result" aria-live="polite">Use your screen lock or password manager to sign in. Only enrol on a trusted device.</p><small>Auto logout after 30 minutes of inactivity</small></section>'+
+  root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small><span lang="hi">अपना स्टाइल</span></small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p><button id="enroll" type="button">Create passkey</button><p id="key-result" aria-live="polite">Use your screen lock or password manager to sign in. Only enrol on a trusted device.</p><small>Auto logout after 30 minutes of inactivity</small></section>'+
   '<form id="profile-form"><h3>My profile</h3><label>Display name<input name="nickname" autocomplete="nickname" maxlength="40" required placeholder="Your name"></label>'+
   '<fieldset><legend>Choose your avatar</legend>'+icons.map((icon,i)=>'<label><input type="radio" name="icon" aria-label="'+['Coin','Kite','Chai','Lotus','Peacock','Mango'][i]+'" value="'+icon+'"><span aria-hidden="true">'+icon+'</span></label>').join('')+'</fieldset>'+
   '<p>Your name and avatar are private. Groups still use member numbers.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
@@ -305,9 +305,9 @@ document.addEventListener('click',event=>{
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
-  root.innerHTML = '<small>✦ <span lang="hi">नमस्ते</span>'+(profileName()?', '+escapeText(profileName()):'')+'</small><h2>What are you tracking?</h2><div class="grid spaces">' +
-    '<section><small>MERI JEB · PRIVATE</small><h3>Personal spending</h3><p>Log your daily expenses and see where your money goes by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
-    '<section><small>APNI TOLI · SHARED</small><h3>Group spending</h3><p>Join friends with an invite code, split bills and check everyone’s balance.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
+  root.innerHTML = '<small>✦ <span lang="hi">क्या हाल है</span>'+(profileName()?', '+escapeText(profileName()):'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2><div class="grid spaces">' +
+    '<section><small><span lang="hi">अपनी जेब</span> · PRIVATE</small><h3>Personal spending</h3><p><span class="bol" lang="hi">समोसे में गया या सफ़र में?</span> Track your daily spending by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
+    '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -325,7 +325,7 @@ function sourcePage(signedIn){
   root.className='workshop'
   root.innerHTML=`
     <a href="${signedIn?'#home':'#login'}">← ${signedIn?'All spaces':'Login'}</a>
-    <div class="code-title"><h2>Source code</h2><span lang="hi">कोड की दुकान</span></div>
+    <div class="code-title"><h2>Source code</h2><span lang="hi">कोड का अड्डा</span></div>
     <div class="editor">
       <div class="files" role="group" aria-label="Source files"></div>
       <div class="tools">
@@ -402,7 +402,7 @@ async function update(values = {}) {
   loading = true
   root.inert = true
   try {
-    const {data,error} = await during("Hisaab chal raha hai…",()=>client.rpc('ledger',{payload:{code:team,space:group?'groups':'personal',...values}}))
+    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('ledger',{payload:{code:team,space:group?'groups':'personal',...values}}))
     if(error) throw error
     team = data.team
     render(data)
@@ -423,13 +423,13 @@ function showGroups({groups,members,rows}){
   const esc=escapeText
   if(!team){
     root.innerHTML=back+`
-    <div class="toli-title"><div><small>APNI TOLI</small><h2>Group spending</h2></div></div>
+    <div class="toli-title"><div><small><span lang="hi">अपनी टोली</span></small><h2>Group spending</h2></div></div>
     <div class="toli-layout">
       <section class="directory"><div class="line"><h3>Your groups</h3><span class="pill">${groups.length}</span></div>
       ${groups.length?groups.map((g,i)=>`<button class="group-entry" data-team="${esc(g.code)}"><span class="token">${['🪁','☕','🛺','🌴','🏏'][i%5]}</span><span>${esc(g.title)}</span><span>→</span></button>`).join(''):
-      '<div class="no-bills"><span>🛺</span><h3>Room for the whole gang</h3><p>Create a group for a trip, flat or chai break. Already invited? Enter the code to join.</p></div>'}</section>
+      '<div class="no-bills"><span>🛺</span><h3 class="desi" lang="hi">चलो, टोली बनाते हैं!</h3><p>Create a group for a trip, flat or chai break. Already invited? Enter the code to join.</p></div>'}</section>
       <div class="group-actions"><form data-action="create"><h3>New group</h3><label>Group name<input name="title" maxlength="70" required pattern=".*\\S.*" placeholder="e.g. Goa trip"></label><button>＋ Create group</button></form>
-      <form data-action="join"><h3>Got an invite?</h3><label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" placeholder="Paste your code"></label><button>Join group →</button></form></div>
+      <form data-action="join"><h3 class="desi" lang="hi">कोड मिला क्या?</h3><label>Invite code<input name="code" required autocomplete="off" autocapitalize="characters" placeholder="Paste your code"></label><button>Join group →</button></form></div>
     </div>`
     return
   }
@@ -452,13 +452,13 @@ function showGroups({groups,members,rows}){
   const direction=n=>n>0?'credit':n<0?'debit':'even'
   root.innerHTML=`
   <div class="line top-tools"><button class="plain" data-team="">← All groups</button><button class="plain" data-team="${esc(team)}">↻ Refresh</button></div>
-  <div class="toli-title"><div><small>APNI TOLI · ${members.length} MEMBER${members.length===1?'':'S'}</small><h2>${esc(title)}</h2></div>
+  <div class="toli-title"><div><small><span lang="hi">अपनी टोली</span> · ${members.length} MEMBER${members.length===1?'':'S'}</small><h2>${esc(title)}</h2></div>
   <div class="tools"><button id="invite" aria-controls="invite-box" aria-expanded="false">Invite</button><button id="new-bill" aria-controls="bill-form" aria-expanded="false">＋ Add bill</button></div></div>
   <div id="invite-box" hidden><label>Group invite code<input readonly value="${esc(team)}"></label><button id="copy-invite">Copy code</button><p>Anyone with this code can join and see past bills. Share it privately.</p></div>
   <div class="toli-summary">
     <div><small>Group total</small><strong>${money(total)}</strong><span>${bills.length} bill${bills.length===1?'':'s'} · All time</span></div>
     <div><small>You paid</small><strong>${money(self.paid)}</strong><span>Your share · ${money(self.share)}</span></div>
-    <div class="${direction(net)}"><small>${net>0?'You get back':net<0?'You owe':'All settled'}</small><strong>${money(Math.abs(net))}</strong><span>${net>0?'Ahead on payments':net<0?'Your outstanding balance':'Nothing pending for you'}</span></div>
+    <div class="${direction(net)}"><small>${net>0?'You get back':net<0?'You owe':'All settled'}</small><strong>${money(Math.abs(net))}</strong><span>${net>0?'Ahead on payments':net<0?'Your outstanding balance':'Hisaab barabar!'}</span></div>
   </div>
   <form id="bill-form" data-action="add" hidden>
     <div class="line"><h3>Add a bill you paid</h3><button type="button" class="plain" id="cancel-bill">Cancel ✕</button></div>
@@ -517,7 +517,7 @@ function showGroups({groups,members,rows}){
         ${mine<0?'<p>You were not part of this split.</p>':''}
         ${b.mine?'<button data-delete="'+b.id+'">Delete bill</button>':''}
       </div></details>`
-    }).join('')||'<div class="no-bills"><span>🧾</span><h3>'+(rows.length?'No matching bills':'No bills yet')+'</h3><p>'+(rows.length?'Try another name or category.':'Choose + Add bill to log your first shared expense.')+'</p></div>'
+    }).join('')||'<div class="no-bills"><span>🧾</span><h3>'+(rows.length?'No matching bills':'<span lang="hi">पहला बिल कौन डालेगा?</span>')+'</h3><p>'+(rows.length?'Try another name or category.':'Choose + Add bill to log your first shared expense.')+'</p></div>'
   }
   get('find-bill').oninput=get('category-filter').onchange=filter
   filter()
@@ -527,7 +527,7 @@ function render({members,groups,rows}) {
   if(group) return showGroups({members,groups,rows})
   root.innerHTML=back+'<h2>Personal spending</h2>'
   const total = rows.reduce((sum,r)=>sum+r.amount,0)
-  let summary = '<small>ALL-TIME SPENDING</small><h2>'+money(total)+'</h2>'
+  let summary = '<small><span lang="hi">अब तक का कुल खर्च</span></small><h2>'+money(total)+'</h2>'
   {
     for (const category of new Set(rows.map(r=>r.category))) {
       const subtotal = rows.reduce((sum,r)=>sum+(r.category===category?r.amount:0),0)
@@ -542,7 +542,7 @@ function render({members,groups,rows}) {
     '<label>Date<input name="day" type="date" value="'+today+'" required></label><button>+ Add expense</button></form></div>'+
     '<div class="line history"><h3>Expense history</h3><span>'+rows.length+(rows.length===1?' entry':' entries')+'</span></div>'+(rows.length?rows.map(r=>'<article class="expense"><div class="line"><b>'+escapeText(r.title)+'</b><b>'+money(r.amount)+'</b></div>'+
       escapeText(r.day)+' · '+escapeText(r.category)+
-      (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article>No expenses yet. Add your first one above.</article>')
+      (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article><span lang="hi">अभी तो खाता खाली है!</span> Add your first expense above.</article>')
 }
 
 root.addEventListener('submit', event=>{
