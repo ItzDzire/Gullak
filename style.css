@@ -370,3 +370,43 @@ main.toli{width:91%}
 }
 body.still *{transition:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Devanagari labels and frontend workshop */
+span[lang="hi"]{font:700 1.25rem/1.6 "Noto Sans Devanagari","Nirmala UI",Mangal,sans-serif;letter-spacing:normal;word-spacing:.03em;text-transform:none;display:inline-block;padding-top:.17em}
+.intro small:has([lang="hi"]){transform:rotate(-2deg);gap:10px;padding:5px 17px}
+.code-title,.tools,.code-foot,.files{display:flex;align-items:center;gap:10px}
+.code-title{margin:16px 0 24px;gap:24px;flex-wrap:wrap}
+.code-title h2{font-size:clamp(34px,5vw,58px);line-height:1.1;margin:0}
+.code-title span{background:#ffce56;border:2px solid var(--ink);padding:5px 15px 2px;border-radius:7px;transform:rotate(-3deg);box-shadow:3px 3px var(--ink)}
+.editor{background:#102c32;color:#f6f2df;border:3px solid var(--ink);border-radius:20px;box-shadow:6px 7px #db6542;overflow:hidden}
+.files{padding:12px 14px 0;gap:4px;overflow:auto;background:#0a2228}
+.editor button,.tools a{white-space:nowrap;margin:0;font:650 14px/1.5 system-ui;padding:9px 14px;text-decoration:none}
+.editor .files button,.editor .tools button{border:0;box-shadow:none;color:#e1ece7;background:transparent;border-radius:8px}
+.editor .files button{border-radius:9px 9px 0 0;border-bottom:3px solid transparent;padding:12px 17px;font-family:monospace}
+.files b{margin-right:5px}
+.editor button:hover,.editor .files button[aria-pressed=true]{background:#22454a;color:white}
+.editor .files button[aria-pressed=true]{border-color:#ffca51}
+.tools,.code-foot{padding:13px 20px;flex-wrap:wrap;background:#183940;font:500 13px/1.6 system-ui;color:#c7ded9}
+.tools strong{margin-right:auto}
+.editor .tools button{border:1px solid #638084}
+.editor .tools button[aria-pressed=true]{background:#b5f1db;color:#123836}
+.tools a{background:#ffce56;color:#122e33;border-radius:8px}
+.tools a:hover{background:#ffe49e}
+.editor :focus-visible{outline:2px solid #ffcc57;outline-offset:-3px}
+.editor pre{height:clamp(280px,51vh,660px);max-height:none;padding:18px 16px 18px 5.2em;margin:0;border-radius:0;background:#102c32;color:#f5f3df;counter-reset:ln;font:14px/1.8 ui-monospace,Consolas,monospace;tab-size:2;overflow:auto;white-space:pre}
+.editor .wrapped{white-space:pre-wrap;overflow-wrap:anywhere}
+.rowcode{position:relative;counter-increment:ln}
+.rowcode:before{content:counter(ln);position:absolute;left:-5em;width:3.2em;text-align:right;user-select:none;color:#92abae;border-right:1px solid #345359;padding-right:.8em}
+.rowcode:hover{background:#21454c}
+.tok1{color:#a2b9b4}.tok2{color:#a5ebba}.tok3{color:#ffac88}.tok4{color:#94d9ff}
+.code-foot{justify-content:space-between}
+.code-foot a{color:#ffda83}
+@media(max-width:680px){
+ .code-title{gap:12px}.code-title span[lang=hi]{font-size:16px}
+ .files{padding:6px 6px 0;flex-wrap:wrap;gap:0}
+ .editor .files button{padding:8px;font-size:12px}
+ .tools,.code-foot{padding:10px;gap:6px;font-size:12px}
+ .tools strong{width:100%}
+ .editor .tools button,.tools a{font-size:12px;padding:8px}
+ .editor pre{font-size:12px;padding-left:4.8em}
+}
