@@ -48,6 +48,7 @@ function guardSession(session){
     expired=true
     clearTimeout(timer)
     write(0)
+    document.querySelector('.datebook')?.remove()
     root.replaceChildren()
     document.querySelector('nav').hidden=true
     root.textContent='Session expired. Signing out…'
@@ -89,7 +90,8 @@ function guardSession(session){
   window.addEventListener('storage',event=>{if(event.key===key)check()})
   client.auth.onAuthStateChange((event,next)=>{
     if(event==='SIGNED_OUT'||(next&&next.user.id!==session.user.id)){
-      root.replaceChildren()
+      document.querySelector('.datebook')?.remove()
+    root.replaceChildren()
       location.replace(base)
     }else if(next)session=next
   })
@@ -222,7 +224,7 @@ function showProfile(){
   root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small><span lang="hi">अपना स्टाइल</span></small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p><button id="enroll" type="button">Create passkey</button><p id="key-result" aria-live="polite">Use your screen lock or password manager to sign in. Only enrol on a trusted device.</p><small>Auto logout after 30 minutes of inactivity</small></section>'+
   '<form id="profile-form"><h3>My profile</h3><label>Display name<input name="nickname" autocomplete="nickname" maxlength="40" required placeholder="Your name"></label>'+
   '<fieldset><legend>Choose your avatar</legend>'+icons.map((icon,i)=>'<label><input type="radio" name="icon" aria-label="'+['Coin','Kite','Chai','Lotus','Peacock','Mango'][i]+'" value="'+icon+'"><span aria-hidden="true">'+icon+'</span></label>').join('')+'</fieldset>'+
-  '<p>Your name and avatar are private. Groups still use member numbers.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
+  '<p>Group members can see your display name. Your avatar stays private.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
   setupPasskey(root.querySelector('#enroll'),root.querySelector('#key-result'),true)
   const form=root.querySelector('#profile-form')
   const status=form.querySelector('[role=status]')
@@ -313,7 +315,7 @@ const words=new Map([["</> Source code", ["</> Source code", "</> सोर्�
 ["Display name", ["Display name", "किस नाम से बुलाएँ?", "Kya bulaayein, boss?"]],
 ["Your name", ["Your name", "आपका नाम", "Apna naam"]],
 ["Choose your avatar", ["Choose your avatar", "अपना लुक चुन", "Apna look chun"]],
-["Your name and avatar are private. Groups still use member numbers.", ["Your name and avatar are private. Groups still use member numbers.", "नाम और तस्वीर निजी हैं। टोली में सिर्फ़ सदस्य संख्या दिखती है।", "Naam aur avatar private hain. Group mein sirf member number dikhega."]],
+["Group members can see your display name. Your avatar stays private.", ["Group members can see your display name. Your avatar stays private.", "टोली के सदस्य आपका नाम देख सकते हैं। तस्वीर निजी रहेगी।", "Group mein naam dikhega. Avatar private rahega."]],
 ["Save profile", ["Save profile", "प्रोफ़ाइल सहेजें", "Profile save karo"]],
 ["Profile saved.", ["Profile saved.", "झकास! प्रोफ़ाइल सहेज ली।", "Jhakaas! Profile save ho gayi."]],
 ["Saving…", ["Saving…", "सहेज रहे हैं…", "Save ho raha hai…"]],
@@ -516,6 +518,7 @@ picker.onchange=()=>{
   locale=picker.selectedIndex
   try{localStorage.setItem('gullak-language',languages[locale])}catch{}
   applyLocale()
+  root.querySelectorAll('.calendar-field').forEach(b=>b.refreshLabel())
   document.querySelector('#find-bill')?.oninput?.()
   document.querySelector('#bill-form')?.oninput?.()
 }
@@ -664,10 +667,11 @@ async function update(values = {},month) {
   loading = true
   root.inert = true
   try {
-    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('gullak',{payload:{code:team,space:group?'groups':'personal',...values}}))
+    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('gullak_named',{payload:{code:team,space:group?'groups':'personal',...values}}))
     if(error) throw error
     team = data.team
     render(data,month)
+    calendarFields()
   } catch (error) {
     if (!root.querySelector('form')) root.innerHTML = back+'<p>Could not load expenses. Refresh to retry.</p>'
     alert(error.message)
@@ -680,7 +684,11 @@ function portion(amount, count, index){
   if(index<0 || !count) return 0
   return Math.floor(amount/count)+Number(index<amount%count)
 }
-function showGroups({groups,members,rows,events=[],allocations={}}){
+function memberText(p){
+  if(!p)return 'Former member'
+  return p.named?'<bdi data-original>'+escapeText(p.label)+'</bdi>':escapeText(p.label)
+}
+function showGroups({groups,members,rows,events=[],allocations={},names={}}){
   root.classList.add('toli')
   const esc=escapeText
   if(!team){
@@ -705,7 +713,13 @@ function showGroups({groups,members,rows,events=[],allocations={}}){
   }
   const title=groups.find(g=>g.code===team)?.title||'Group'
   const me=members.find(m=>m.me)?.id
-  const people=new Map(members.map((m,i)=>[m.id,{...m,label:m.me?'You':'Member '+(i+1),number:i+1,paid:0,share:0}]))
+  const labels=members.map(m=>String(names[m.id]||'').trim())
+  const people=new Map(members.map((m,i)=>{
+    const name=labels[i]
+    const duplicate=labels.filter(n=>n.toLowerCase()===name.toLowerCase()).length>1
+    const label=m.me?'You':!name?'Member '+(i+1):name+(duplicate||/^you$/i.test(name)?' · '+(i+1):'')
+    return [m.id,{...m,label,named:!!name&&!m.me,number:i+1,paid:0,share:0}]
+  }))
   let total=0
   const bills=rows.map(r=>{
     const ids=JSON.parse(r.shares)
@@ -750,7 +764,7 @@ function showGroups({groups,members,rows,events=[],allocations={}}){
     <section class="balances"><h3>Who owes what?</h3><p>Balances include repayments.</p>
     ${Array.from(people.values()).sort((a,b)=>Number(b.me)-Number(a.me)).map(p=>{
       const n=p.balance
-      return `<details class="person"><summary><span class="token">${p.me?'★':p.number}</span><b>${p.label}</b><span class="${direction(n)}">${!n?'Settled':(n>0?'Gets back ':'Owes ')+money(Math.abs(n))}</span></summary><div class="line"><span>Paid ${money(p.paid)}</span><span>Share ${money(p.share)}</span></div></details>`
+      return `<details class="person"><summary><span class="token">${p.me?'★':p.named?esc([...p.label][0].toUpperCase()):p.number}</span><b>${memberText(p)}</b><span class="${direction(n)}">${!n?'Settled':(n>0?'Gets back ':'Owes ')+money(Math.abs(n))}</span></summary><div class="line"><span>Paid ${money(p.paid)}</span><span>Share ${money(p.share)}</span></div></details>`
     }).join('')}
     </section>
   </div>`
@@ -778,17 +792,17 @@ function showGroups({groups,members,rows,events=[],allocations={}}){
   preview()
   function filter(){
     const query=get('find-bill').value.trim().toLowerCase(),cat=get('category-filter').value
-    const filtered=bills.filter(b=>(!cat||b.category===cat)&&(b.title+' '+translate(b.by)).toLowerCase().includes(query))
+    const filtered=bills.filter(b=>(!cat||b.category===cat)&&(b.title+' '+b.by+' '+translate(b.by)).toLowerCase().includes(query))
     get('bill-count').textContent=filtered.length+' of '+bills.length
     get('bill-list').innerHTML=filtered.map(b=>{
       const date=new Date(b.day+'T12:00:00Z').toLocaleDateString(locale===1?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})
       const mine=b.ids.indexOf(me)
       return `<details class="bill"><summary>
         <span class="token" aria-hidden="true">${billIcons[categories.indexOf(b.category)]||'🧾'}</span>
-        <span><b>${esc(b.title)}</b><sub>${date} · ${b.by==='You'?translate('You paid'):chooseText('Paid by '+b.by,translate(b.by)+' ने दिए',b.by+' ne diye')}</sub></span>
+        <span><b>${esc(b.title)}</b><sub>${date} · ${people.get(b.payer)?.me?translate('You paid'):chooseText('Paid by '+memberText(people.get(b.payer)),memberText(people.get(b.payer))+' ने दिए',memberText(people.get(b.payer))+' ne diye')}</sub></span>
         <span class="right"><b>${money(b.amount)}</b><sub>${esc(b.category)}</sub></span>
       </summary><div class="receipt"><b>${allocations[b.id]?'Exact amounts':'Equal shares'}</b>
-        ${b.ids.map((id,i)=>`<div class="line"><span>${people.get(id)?.label||'Former member'}</span><b>${money(allocations[b.id]?.[i]??portion(b.amount,b.ids.length,i))}</b></div>`).join('')}
+        ${b.ids.map((id,i)=>`<div class="line"><span>${memberText(people.get(id))}</span><b>${money(allocations[b.id]?.[i]??portion(b.amount,b.ids.length,i))}</b></div>`).join('')}
         ${mine<0?'<p>You were not part of this split.</p>':''}
         ${b.mine?'<button data-delete="'+b.id+'">Delete bill</button>':''}
       </div></details>`
@@ -884,7 +898,7 @@ function setupGroup(people,me,events,net,form,preview){
   }
   const all=[...people.values()]
   form.querySelector('.fields').insertAdjacentHTML('afterend',`<label>Split method<select id="method"><option value="even">Equal shares</option><option value="exact">Exact amounts</option></select></label>
-  <div class="fields" id="shares" hidden>${all.map(p=>`<label><span>${p.label}</span> ₹<input type="number" inputmode="decimal" min="0" step="0.01" value="0" disabled required></label>`).join('')}</div>`)
+  <div class="fields" id="shares" hidden>${all.map(p=>`<label><span>${memberText(p)}</span> ₹<input type="number" inputmode="decimal" min="0" step="0.01" value="0" disabled required></label>`).join('')}</div>`)
   const method=form.querySelector('#method'),fields=[...form.querySelectorAll('#shares input')]
   const parts=()=>fields.map(input=>Math.round(Number(input.value)*100))
   form.oninput=method.onchange=()=>{
@@ -903,12 +917,12 @@ function setupGroup(people,me,events,net,form,preview){
   const panel=document.createElement('div')
   panel.className='extras'
   panel.innerHTML=`<section><h3>Repayments</h3>
-    ${repay?`<form data-action="repay"><label>Paid to<select name="recipient">${receivers.map(p=>`<option value="${p.id}">${p.label}</option>`).join('')}</select></label>
+    ${repay?`<form data-action="repay"><label>Paid to<select name="recipient">${receivers.map(p=>`<option data-original value="${p.id}">${escapeText(p.label)}</option>`).join('')}</select></label>
     <label>Amount (₹)<input type="number" name="amount" required step=".01" min=".01"></label>
     <p>Record only payments already made. No money is sent.</p><button>Record repayment</button></form>`:'<p>No repayment due from you.</p>'}
     </section><section><h3>Group activity</h3><div class="feed">${events.map(e=>`<article>
-    <b>${people.get(e.actor)?.label||'Former member'}</b> <span>${({create:'Created group',join:'Joined group',add:'Added bill',delete:'Removed bill',repay:'Recorded payment'})[e.kind]}</span>
-    ${e.recipient?' → <b>'+people.get(e.recipient)?.label+'</b>':''}
+    <b>${memberText(people.get(e.actor))}</b> <span>${({create:'Created group',join:'Joined group',add:'Added bill',delete:'Removed bill',repay:'Recorded payment'})[e.kind]}</span>
+    ${e.recipient?' → <b>'+memberText(people.get(e.recipient))+'</b>':''}
     ${e.title?'<span data-original>'+escapeText(e.title)+'</span>':''}
     ${e.amount?money(e.amount):''}<time>${new Date(e.stamp).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</time></article>`).join('')||'<p>New activity will appear here.</p>'}</div></section>`
   root.querySelector('.toli-layout').after(panel)
@@ -3328,3 +3342,86 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+function calendarFields(){
+  for(const input of root.querySelectorAll('input[type=date],input[type=month]')){
+    const monthly=input.type==='month'
+    const trigger=document.createElement('button')
+    trigger.type='button'
+    trigger.className='calendar-field'
+    trigger.setAttribute('aria-haspopup','dialog')
+    input.hidden=true
+    input.after(trigger)
+    function label(){
+      const date=new Date(input.value+(monthly?'-01':'')+'T12:00:00')
+      const text=date.toLocaleDateString(locale===1?'hi-IN':'en-IN',{year:'numeric',month:'long',day:monthly?undefined:'numeric'})
+      trigger.textContent=text
+      trigger.setAttribute('aria-label',translate(monthly?'Month':'Date')+' '+text)
+    }
+    trigger.refreshLabel=label
+    input.addEventListener('change',label)
+    label()
+    trigger.onclick=()=>{
+      const dialog=document.createElement('dialog')
+      dialog.className='datebook'
+      dialog.id='datebook'
+      dialog.setAttribute('aria-label',translate(monthly?'Month':'Date'))
+      document.body.append(dialog)
+      const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+      const lang=locale===1?'hi-IN':'en-IN'
+      let cursor=new Date(input.value.slice(0,7)+'-01T12:00:00')
+      let months=monthly
+      const pad=n=>String(n).padStart(2,'0')
+      function pick(value){
+        input.value=value
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+        input.dispatchEvent(new Event('change',{bubbles:true}))
+        dialog.close()
+      }
+      function draw(){
+        const year=cursor.getFullYear(),month=cursor.getMonth()
+        const period=year+'-'+pad(month+1)
+        const title=months?year:cursor.toLocaleDateString(lang,{month:'long',year:'numeric'})
+        const cell=(v,text)=>`<button type="button" data-v="${v}" aria-label="${v}" aria-pressed="${v===input.value.slice(0,v.length)}" class="${today.startsWith(v)?'now':''}">${text}</button>`
+        const cells=months?Array.from({length:12},(_,i)=>cell(year+'-'+pad(i+1),new Date(year,i,1).toLocaleDateString(lang,{month:'short'}))).join(''):
+          Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,7+i).toLocaleDateString(lang,{weekday:'short'})+'</small>').join('')+
+          '<i></i>'.repeat(cursor.getDay())+Array.from({length:new Date(year,month+1,0).getDate()},(_,i)=>cell(period+'-'+pad(i+1),i+1)).join('')
+        dialog.innerHTML=`<div class="cal-head"><button data-step="-1" aria-label="${chooseText('Previous','पिछला','Pichhla')}">‹</button>
+        <button data-heading ${monthly?'disabled':''}>${title}</button><button data-step="1" aria-label="${chooseText('Next','अगला','Agla')}">›</button></div>
+        <div class="cal-grid ${months?'months':''}">${cells}</div>
+        <div class="cal-foot"><button data-now>${monthly?chooseText('This month','इस महीने','Ye mahina'):chooseText('Today','आज','Aaj')}</button><button data-close>${chooseText('Close','बंद करें','Band karo')}</button></div>`
+      }
+      dialog.onclick=e=>{
+        if(e.target===dialog){
+          const r=dialog.getBoundingClientRect()
+          if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+          return
+        }
+        const b=e.target.closest('button')
+        if(!b)return
+        if(b.hasAttribute('data-close'))return dialog.close()
+        if(b.hasAttribute('data-now'))return pick(today.slice(0,monthly?7:10))
+        const {step,v}=b.dataset
+        if(step){
+          cursor.setMonth(cursor.getMonth()+Number(step)*(months?12:1))
+          cursor.setFullYear(Math.min(9999,Math.max(1000,cursor.getFullYear())))
+        }else if(v){
+          if(!months||monthly)return pick(v)
+          cursor=new Date(v+'-01T12:00:00');months=false
+        }else months=!months
+        draw()
+        dialog.querySelector(step?'[data-step="'+step+'"]':'[aria-pressed=true], [data-v]').focus()
+      }
+      dialog.onkeydown=e=>{
+        const jump={ArrowLeft:-1,ArrowRight:1,ArrowUp:months?-3:-7,ArrowDown:months?3:7}[e.key]
+        if(!jump||!e.target.dataset.v)return
+        e.preventDefault()
+        const list=[...dialog.querySelectorAll('[data-v]')]
+        list[list.indexOf(e.target)+jump]?.focus()
+      }
+      dialog.onclose=()=>dialog.remove()
+      draw()
+      dialog.showModal()
+      dialog.querySelector('[aria-pressed=true]')?.focus()
+    }
+  }
+}
