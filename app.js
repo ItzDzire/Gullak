@@ -22,11 +22,24 @@ function login(){
     status.textContent = ''
   }
   choose(false)
+  if(!config.google){
+    $('google').disabled=true
+    $('google').textContent='Google · Setup pending'
+  }
+  if(!config.phone){
+    $('phone').disabled=true
+    $('phone').textContent='Mobile · Setup pending'
+  }
+  if(!config.smtp){
+    const note=document.createElement('aside')
+    note.textContent='Email access is currently limited to the Tallymint project team.'
+    $('auth').after(note)
+  }
   $('email').onclick=()=>choose(false)
   $('phone').onclick=()=>choose(true)
   async function submit(fn){
     if (!client) {status.textContent='Authentication service is not configured.';return}
-    const buttons=root.querySelectorAll('button')
+    const buttons=root.querySelectorAll('button:not(:disabled)')
     buttons.forEach(b=>b.disabled=true)
     status.textContent='Please wait…'
     try{await fn()}catch(error){status.textContent=error.message}
@@ -72,7 +85,7 @@ async function start(){
     location.replace(base);return
   }
   if(!session){login();return}
-  if(!['/home','/groups','/personal'].includes(path)){location.replace(base+'#home');return}
+  if(!['/home','/groups','/personal'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.replace(base)})
   renderPage()
