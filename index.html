@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tallymint · Everyday expenses</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script defer src="./config.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header><a class="brand" href="#home"><span>₹</span>Tallymint</a>
+<nav><a href="#source">&lt;/&gt; Source code</a><a id="logout" href="#logout" hidden>Sign out</a></nav></header>
+<main id="root">
+<div class="login">
+<section class="intro">
+<small>✦ &nbsp; खर्च का हिसाब</small>
+<h1>Every rupee<br>has a <em>story.</em></h1>
+<p>From your morning chai to a trip with friends, keep track of what you spend and what you share.</p>
+</section>
+<section class="signin">
+<div class="flower">❊</div>
+<h2>Namaste!</h2>
+<p>Sign in to your Tallymint account.</p>
+<button id="google">Continue with Google</button>
+<div class="line"><button id="email">Email ID</button><button id="phone">Mobile number</button></div>
+<form id="auth"><label id="caption" for="identity">Email ID</label><input type="email" id="identity" autocomplete="email" required placeholder="you@example.com">
+<button id="send">Email me a sign-in link</button></form>
+<p role="status" aria-live="polite"></p>
+</section>
+</div>
+</main>
+<div class="city" aria-hidden="true"></div>
+</body></html>
