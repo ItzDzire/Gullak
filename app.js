@@ -2,8 +2,99 @@ const root = document.querySelector('#root')
 const path = location.hash.split('?')[0].replace('#','/') || '/login'
 const base = location.origin+location.pathname
 const config = window.settings
-const client = config.url && config.key && window.supabase?.createClient(config.url,config.key)
+const client = config.url && config.key && window.supabase?.createClient(config.url,config.key,{auth:{experimental:{passkey:true}}})
 window.addEventListener('hashchange',()=>location.reload())
+function setupPasskey(button,status,enroll){
+  if(!window.PublicKeyCredential||!window.isSecureContext){
+    button.disabled=true
+    button.textContent='Passkeys unavailable on this browser'
+    return
+  }
+  button.onclick=async()=>{
+    button.disabled=true
+    status.textContent='Follow the prompt on your device.'
+    try{
+      const result=await during('Checking passkey…',()=>enroll?client.auth.registerPasskey():client.auth.signInWithPasskey())
+      if(result.error)throw result.error
+      if(enroll)status.textContent='Passkey saved. Use it next time you sign in.'
+      else if(result.data?.session)location.replace(base+'#home')
+      else throw Error('Sign-in incomplete.')
+    }catch(error){
+      status.textContent=/disabled|not enabled/i.test(error.message)?'Passkeys aren’t enabled for Gullak yet. Use Google or email.':
+        /cancel|notallowed|timed out/i.test(error.message)?'Passkey request cancelled or timed out. Try again.':
+        'Passkey failed. '+error.message
+    }finally{button.disabled=false}
+  }
+}
+
+// Share activity only between tabs using this same Supabase session.
+function guardSession(session){
+  const limit=30*60*1000
+  let id=session.user.id
+  try{
+    const payload=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
+    id=JSON.parse(atob(payload)).session_id||id
+  }catch{}
+  const key='gullak.active.'+id
+  let last=Date.now(),timer,expired=false
+  function read(){
+    try{const value=localStorage.getItem(key);if(value!==null)last=Number(value)}catch{}
+  }
+  function write(time){
+    last=time
+    try{localStorage.setItem(key,String(time))}catch{}
+  }
+  async function expire(){
+    expired=true
+    clearTimeout(timer)
+    write(0)
+    root.replaceChildren()
+    document.querySelector('nav').hidden=true
+    root.textContent='Session expired. Signing out…'
+    const finish=()=>{
+      try{
+        const storageKey=client.auth.storageKey
+        if(storageKey&&JSON.parse(localStorage.getItem(storageKey))?.access_token===session.access_token)localStorage.removeItem(storageKey)
+      }catch{}
+      location.replace(base+'#login')
+    }
+    const fallback=setTimeout(finish,5000)
+    try{await client.auth.signOut({scope:'local'})}catch{}
+    clearTimeout(fallback)
+    finish()
+  }
+  function check(event){
+    if(expired)return false
+    read()
+    const now=Date.now()
+    if(!Number.isFinite(last)||last>now||now-last>=limit){
+      event?.preventDefault()
+      event?.stopImmediatePropagation()
+      expire()
+      return false
+    }
+    if(event?.isTrusted&&['pointerdown','pointermove','keydown','wheel','touchstart','input','click'].includes(event.type)){
+      if(event.type==='pointermove'&&now-last<1000)return true
+      write(now)
+    }
+    clearTimeout(timer)
+    timer=setTimeout(check,limit-(now-last))
+    return true
+  }
+  read()
+  if(!check())return false
+  write(last)
+  for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart','input','click','pageshow','focus','visibilitychange'])
+    window.addEventListener(type,check,true)
+  window.addEventListener('storage',event=>{if(event.key===key)check()})
+  client.auth.onAuthStateChange((event,next)=>{
+    if(event==='SIGNED_OUT'||(next&&next.user.id!==session.user.id)){
+      root.replaceChildren()
+      location.replace(base)
+    }else if(next)session=next
+  })
+  return true
+}
 function login(){
   const $ = id=>document.getElementById(id)
   const status = root.querySelector('[role=status]')
@@ -22,6 +113,12 @@ function login(){
     status.textContent = ''
   }
   choose(false)
+  const passkey=document.createElement('button')
+  passkey.type='button'
+  passkey.textContent='Continue with passkey'
+  passkey.style.cssText='width:100%;margin-top:10px'
+  $('google').after(passkey)
+  setupPasskey(passkey,status,false)
   if(!config.google){
     $('google').disabled=true
     $('google').textContent='Google · Setup pending'
@@ -79,7 +176,7 @@ function login(){
   }
 }
 async function start(){
-  if(path==='/source'){sourcePage();return}
+  if(path==='/source'&&!client){sourcePage();return}
   if(!client){login();root.querySelector('[role=status]').textContent='Sign-in is awaiting provider setup. No details will be sent.';root.querySelectorAll('button,input').forEach(el=>el.disabled=true);return}
   const {data:{session}}=await during("Gullak khul rahi hai…",()=>client.auth.getSession())
   if(path==='/logout'){
@@ -87,13 +184,11 @@ async function start(){
     if(error){alert(error.message);return}
     location.replace(base);return
   }
+  if(session&&!guardSession(session))return
+  if(path==='/source'){sourcePage();return}
   if(!session){login();return}
   if(!['/home','/groups','/personal','/profile'].includes(path)){history.replaceState(null,'',base+'#home');location.reload();return}
   document.querySelector('#logout').hidden=false
-  client.auth.onAuthStateChange((event,next)=>{
-    if(event==='SIGNED_OUT')location.replace(base)
-    else if(next && next.user.id!==session.user.id)location.reload()
-  })
   current=session.user
   const profileLink=document.createElement('a')
   profileLink.href='#profile'
@@ -121,10 +216,11 @@ function refreshBadge(){
 function showProfile(){
   const email=current.email||''
   const google=current.identities?.some(identity=>identity.provider==='google')
-  root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small>MERI PEHCHAAN</small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p></section>'+
+  root.innerHTML=back+'<div class="grid profile-grid"><section class="identity-card"><small>MERI PEHCHAAN</small><div id="portrait"></div><h2 id="preview-name"></h2><p id="address"></p><div id="methods"></div><p>Use the same verified email with Google or an email link to keep your history together.</p><button id="enroll" type="button">Create passkey</button><p id="key-result" aria-live="polite">Use your screen lock or password manager to sign in. Only enrol on a trusted device.</p><small>Auto logout after 30 minutes of inactivity</small></section>'+
   '<form id="profile-form"><h3>My profile</h3><label>Display name<input name="nickname" autocomplete="nickname" maxlength="40" required placeholder="Your name"></label>'+
   '<fieldset><legend>Choose your avatar</legend>'+icons.map((icon,i)=>'<label><input type="radio" name="icon" aria-label="'+['Coin','Kite','Chai','Lotus','Peacock','Mango'][i]+'" value="'+icon+'"><span aria-hidden="true">'+icon+'</span></label>').join('')+'</fieldset>'+
   '<p>Your name and avatar are private. Groups still use member numbers.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
+  setupPasskey(root.querySelector('#enroll'),root.querySelector('#key-result'),true)
   const form=root.querySelector('#profile-form')
   const status=form.querySelector('[role=status]')
   const button=form.querySelector('button')
