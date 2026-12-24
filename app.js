@@ -45,7 +45,7 @@ function login(){
     const buttons=root.querySelectorAll('button:not(:disabled)')
     buttons.forEach(b=>b.disabled=true)
     status.textContent='Please wait…'
-    try{await fn()}catch(error){status.textContent=error.message}
+    try{await during('Signing in…',fn)}catch(error){status.textContent=error.message}
     finally{buttons.forEach(b=>b.disabled=false)}
   }
   $('google').onclick=()=>submit(async()=>{
@@ -81,9 +81,9 @@ function login(){
 async function start(){
   if(path==='/source'){sourcePage();return}
   if(!client){login();root.querySelector('[role=status]').textContent='Sign-in is awaiting provider setup. No details will be sent.';root.querySelectorAll('button,input').forEach(el=>el.disabled=true);return}
-  const {data:{session}}=await client.auth.getSession()
+  const {data:{session}}=await during("Gullak khul rahi hai…",()=>client.auth.getSession())
   if(path==='/logout'){
-    const {error}=await client.auth.signOut({scope:'local'})
+    const {error}=await during("Signing out…",()=>client.auth.signOut({scope:'local'}))
     if(error){alert(error.message);return}
     location.replace(base);return
   }
@@ -146,7 +146,7 @@ function showProfile(){
     button.disabled=true
     status.textContent='Saving…'
     try{
-      const {data,error}=await client.auth.updateUser({data:{gullak_name:name,gullak_icon:form.elements.icon.value}})
+      const {data,error}=await during("Saving profile…",()=>client.auth.updateUser({data:{gullak_name:name,gullak_icon:form.elements.icon.value}}))
       if(error)throw error
       if(data.user.id!==current.id){location.reload();return}
       current=data.user
@@ -170,6 +170,42 @@ function setMotion(){
 }
 motion.onclick=()=>{paused=!paused;setMotion();try{localStorage.setItem('gullak-motion',paused?'off':'on')}catch{}}
 setMotion()
+const loader=document.createElement('div')
+loader.className='coin-loader'
+loader.setAttribute('role','status')
+loader.hidden=true
+document.body.append(loader)
+let pending=0,loadingTimer
+async function during(label,task){
+  if(++pending===1){
+    loadingTimer=setTimeout(()=>{
+      loader.hidden=false
+      loader.textContent=label
+    },140)
+  }
+  try{return await task()}
+  finally{
+    if(!--pending){
+      clearTimeout(loadingTimer)
+      loader.hidden=true
+      loader.textContent=''
+    }
+  }
+}
+
+document.addEventListener('click',event=>{
+  if(paused||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
+  const control=event.target.closest('button:enabled,a[href],summary,#profile-form fieldset label')
+  if(!control||control===motion||event.target.matches('input'))return
+  const box=control.getBoundingClientRect()
+  const burst=document.createElement('span')
+  burst.className='coin-burst'
+  burst.setAttribute('aria-hidden','true')
+  burst.style.left=(event.detail?event.clientX:box.left+box.width/2)+'px'
+  burst.style.top=(event.detail?event.clientY:box.top+box.height/2)+'px'
+  document.body.append(burst)
+  setTimeout(()=>burst.remove(),600)
+},true)
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
 function renderPage(){
 if (path === '/home') {
@@ -197,9 +233,11 @@ async function sourcePage() {
     button.textContent = 'Copy code'
     pre.textContent = 'Loading…'
     try {
-      const response = await fetch('./'+file)
-      if (!response.ok) throw Error()
-      const code = await response.text()
+      const code = await during('Loading code…',async()=>{
+        const response = await fetch('./'+file)
+        if (!response.ok) throw Error()
+        return response.text()
+      })
       if (select.value !== file) return
       pre.textContent = code
       pre.scrollTop = 0
@@ -218,7 +256,7 @@ async function update(values = {}) {
   loading = true
   root.inert = true
   try {
-    const {data,error} = await client.rpc('ledger',{payload:{code:team,space:group?'groups':'personal',...values}})
+    const {data,error} = await during("Hisaab chal raha hai…",()=>client.rpc('ledger',{payload:{code:team,space:group?'groups':'personal',...values}}))
     if(error) throw error
     team = data.team
     render(data)
