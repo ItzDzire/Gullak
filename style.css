@@ -656,7 +656,7 @@ body :is(button,a,summary):focus-visible{outline:3px solid var(--menu-mark);outl
 #root .editor .tools :is(button,a){padding:10px 15px;white-space:normal;text-align:center}
 #root .editor .files button{min-height:40px}
 #root .code-foot a{padding:7px 4px}
-#root>a:first-child,header #logout{display:inline-flex;align-items:center;min-height:42px;padding:7px 10px;border-radius:12px}
+#root>a:first-child,header #logout:not([hidden]){display:inline-flex;align-items:center;min-height:42px;padding:7px 10px;border-radius:12px}
 #root>a:first-child:hover,header #logout:hover{background:var(--menu-shadow)}
 header nav :is(a:first-child,#profile-link){min-height:42px;display:inline-flex;align-items:center;padding:8px 14px}
 @media(max-width:640px){
