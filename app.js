@@ -51,7 +51,7 @@ function guardSession(session){
     cancelDelete();document.getElementById('outbox')?.remove()
     document.querySelector('.datebook')?.remove()
     root.replaceChildren()
-    document.querySelector('nav').hidden=true
+    document.querySelector('header').hidden=true
     root.textContent='Session expired. Signing out…'
     const finish=()=>{
       try{
@@ -273,12 +273,12 @@ let paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||fals
 try{paused=paused||localStorage.getItem('gullak-motion')==='off'}catch{}
 function setMotion(){
   document.body.classList.toggle('still',paused)
-  motion.textContent=paused?'▶':'Ⅱ'
+  motion.textContent=path==='/home'?(paused?'Play animations':'Pause animations'):paused?'▶':'Ⅱ'
   motion.title=translate(paused?'Play animations':'Pause animations')
   motion.setAttribute('aria-label',motion.title)
 }
 motion.onclick=()=>{paused=!paused;setMotion();try{localStorage.setItem('gullak-motion',paused?'off':'on')}catch{}}
-const words=new Map([["</> Source code", ["</> Source code", "</> सोर्स कोड", "</> Code dekho"]],
+const words=new Map([["＋ Quick entry",["＋ Quick entry","＋ झटपट खर्च","＋ Jhatpat entry"]],["Menu",["Menu","मेन्यू","Menu"]],["</> Source code", ["</> Source code", "</> सोर्स कोड", "</> Code dekho"]],
 ["Sign out", ["Sign out", "लॉग आउट", "Logout karo"]],
 ["Profile", ["Profile", "प्रोफ़ाइल", "Meri profile"]],
 ["पैसा कहाँ उड़ गया?", ["Where did it all go?", "पैसा किधर गया रे?", "Paisa kidhar gaya re?"]],
@@ -628,19 +628,68 @@ document.addEventListener('click',event=>{
 setupPlus()
 setupApp()
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
-function renderPage(){
-if (path === '/home') {
+function homeHeader(){
+  const header=document.querySelector('header'),nav=header.querySelector('nav')
+  const theme=header.querySelector('#theme')
+  const menu=document.createElement('button')
+  menu.id='home-menu';menu.type='button'
+  menu.innerHTML='<i aria-hidden="true"></i><span>Menu</span>'
+  nav.id='home-options'
+  menu.setAttribute('aria-controls',nav.id)
+  const profile=nav.querySelector('#profile-link')
+  header.insertBefore(profile,nav)
+  header.insertBefore(menu,nav)
+  nav.prepend(document.getElementById('outbox'))
+  nav.append(motion)
+  const layout=()=>{
+    const narrow=window.innerWidth<880
+    if(narrow&&picker.parentNode!==nav)nav.prepend(picker,theme)
+    if(!narrow&&picker.parentNode!==header)profile.before(picker,theme)
+  }
+  function toggle(open){
+    menu.setAttribute('aria-expanded',String(open))
+    nav.hidden=!open
+  }
+  menu.onclick=()=>toggle(nav.hidden)
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!nav.hidden){toggle(false);menu.focus()}
+  })
+  const outside=e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))toggle(false)}
+  document.addEventListener('pointerdown',outside)
+  document.addEventListener('focusin',outside)
+  toggle(false)
+  layout()
+  window.addEventListener('resize',layout)
+}
+function homeSpaces(){
+  document.body.classList.add('home-screen')
+  homeHeader()
   const parts=profileName().split(/\s+/)
-  const greetingName=parts.length<=3?parts[0]:profileName()
-  root.innerHTML = '<small class="hello">✦ <span lang="hi">क्या हाल है</span>'+(greetingName?', <span data-original>'+escapeText(greetingName)+'</span>':'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2><div class="grid spaces">' +
-    '<section><small><span lang="hi">अपनी जेब</span> · PRIVATE</small><h3>Personal spending</h3><p><span class="bol" lang="hi">समोसे में गया या सफ़र में?</span> Track your daily spending by category.</p><a class="button" href="#personal">Open personal <span>→</span></a></section>' +
-    '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
+  const name=parts.length<=3?parts[0]:profileName()
+  const wallet='<path fill="#ffca54" d="M6 19 27 6l8 14"/><path fill="#fff1be" d="M11 20 36 9l5 14"/><rect x="4" y="17" width="39" height="26" rx="5" fill="#259880"/><path d="M6 23h34" stroke-dasharray="2 4"/><rect x="29" y="26" width="17" height="11" rx="3" fill="#ffcb57"/><circle cx="35" cy="31.5" r="1.3"/>'
+  const crew='<path d="M3 38v-5a10 10 0 0 1 20 0v5zM25 38v-5a10 10 0 0 1 20 0v5z" fill="#f7895e"/><circle cx="13" cy="17" r="7" fill="#ffe1a8"/><circle cx="35" cy="17" r="7" fill="#ffe1a8"/><path fill="#ffcd56" d="M10 43v-5a14 14 0 0 1 28 0v5z"/><circle cx="24" cy="20" r="9" fill="#fff2d5"/>'
+  function card(url,icon,kicker,scope,title,description){
+    return `<a class="space-link" href="#${url}">
+      <svg aria-hidden="true" viewBox="0 0 48 48" stroke="#173b38" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${icon}</svg>
+      <small><span lang="hi">${kicker}</span> · ${scope}</small>
+      <h3>${title}</h3><p>${description}</p>
+      <span class="go" aria-hidden="true">→</span></a>`
+  }
+  root.innerHTML='<div class="home-title"><small class="hello">✦ <span lang="hi">क्या हाल है</span>'+(name?', <span data-original>'+escapeText(name)+'</span>':'')+'?</small><h2 class="desi" lang="hi">आज किसका हिसाब करें?</h2></div>'+
+    '<div class="home-spaces">'+card('personal',wallet,'अपनी जेब','PRIVATE','Personal spending','Track your daily spending by category.')+
+    card('groups',crew,'अपनी टोली','SHARED','Group spending','Join with a code, split bills and check balances.')+'</div>'+
+    '<div class="home-actions"><a class="quick-link" href="#personal?quick=1">＋ Quick entry</a></div>'
   welcome()
   mascotAction()
-  const shortcut=document.createElement('a')
-  shortcut.href='#personal?quick=1';shortcut.className='quick-link';shortcut.textContent='＋ Quick expense entry';root.append(shortcut)
-  palPicker(root)
+  const actions=root.querySelector('.home-actions')
+  palPicker(actions)
   chaiCharcha(root)
+  const tea=root.querySelector('.charcha')
+  tea.append(tea.querySelector('button'))
+}
+function renderPage(){
+if (path === '/home') {
+  homeSpaces()
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -3705,7 +3754,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=6',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=7',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -3843,7 +3892,7 @@ const tell=message=>pop('Something went wrong',message)
 function palPicker(target){
   const b=document.createElement('button')
   b.className='pal-picker';b.type='button'
-  b.innerHTML='<span>Choose a mascot</span> · <b></b> ▾'
+  b.innerHTML=path==='/home'?'<span>Choose a mascot</span><b></b><i aria-hidden="true">⌄</i>':'<span>Choose a mascot</span> · <b></b> ▾'
   b.querySelector('b').textContent=pals[chosenPal()][0][0]
   b.onclick=async()=>{
     const id=await pop('Choose a mascot','', '',true)
