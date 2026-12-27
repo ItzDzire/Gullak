@@ -828,3 +828,244 @@ body.masked .charcha{display:none!important}
 #root .quick-link:hover{background:var(--menu-hot)}
 .quick-entry .voice-note{font-size:.82rem;margin:8px 0 0;color:var(--menu-ink);opacity:.82}
 #root .charcha p,.quick-entry p{color:var(--menu-ink)}
+
+/* The space chooser shares the viewport with the city illustration. */
+body[data-theme] header :is(#theme,#language,#profile-link,#motion,#install,#privacy,a[href="#source"]){border-radius:10px}
+body.home-screen{
+  --space:clamp(12px,2.1dvh,24px);
+  display:flex;flex-direction:column;min-height:100dvh;padding:0;isolation:isolate;
+}
+.home-screen header{
+ position:relative;z-index:6;flex-wrap:nowrap;gap:12px;justify-content:start;
+ padding:clamp(10px,1.9dvh,22px) 5%;margin:0;flex:none
+}
+.home-screen header .brand{font-size:clamp(28px,2.6vw,37px);gap:9px;margin:0 6px 0 0}
+.home-screen header .brand span{width:38px;font-size:23px;line-height:34px}
+.home-screen header #profile-link{margin-left:auto}
+.home-screen header :is(#profile-link,#home-menu){
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;
+ border:1.5px solid var(--menu-edge);border-radius:10px;background:var(--menu);color:var(--menu-ink);
+ box-shadow:0 2px var(--menu-shadow);font:700 15px/1.25 system-ui;min-height:42px;white-space:nowrap
+}
+.home-screen #home-menu{margin:0}
+#home-menu i{width:15px;height:2px;background:currentColor;box-shadow:0 -5px currentColor,0 5px currentColor}
+.home-screen header #home-menu[aria-expanded=true],.home-screen header #home-menu:hover,.home-screen header #profile-link:hover{background:var(--menu-on)}
+.home-screen header #home-options[hidden]{display:none}
+.home-screen header #home-options{
+ position:absolute;right:5%;top:calc(100% - 4px);width:min(275px,90vw);
+ padding:10px;display:grid;gap:5px;margin:0;background:var(--menu);border:2px solid var(--menu-edge);
+ box-shadow:4px 5px var(--menu-shadow);border-radius:16px;grid-template-columns:minmax(0,1fr);
+ max-height:calc(100dvh - 78px);overflow:auto
+}
+.home-screen #home-options :is(a,#install,#motion,#privacy,select){
+ margin:0;max-width:none;min-height:42px;height:auto;width:100%;font:650 15px/1.35 system-ui;
+ text-align:left;background:transparent;box-shadow:none;border:0;justify-content:flex-start;
+ padding:10px 12px;color:var(--menu-ink);border-radius:8px
+}
+.home-screen #home-options :is(a,#install,#motion,#privacy):hover{background:var(--menu-hot)}
+.home-screen #home-options #logout{border-top:1px solid var(--menu-edge);border-radius:0;color:var(--menu-mark)}
+.home-screen #home-options select{justify-content:space-between}
+.home-screen .toran{width:min(27vw,440px);left:44%}
+.home-screen #root{
+ flex:none;display:grid;width:min(87%,1100px);margin:auto auto;gap:var(--space);position:relative;
+ padding:var(--space) 0;grid-template-columns:minmax(0,1fr)
+}
+.home-screen .home-title{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px}
+.home-screen #root .hello{font-size:clamp(18px,2.55dvh,26px);margin:0;align-self:end;line-height:1.35;letter-spacing:0}
+.home-screen #root .home-title h2{font-size:clamp(29px,min(4vw,6dvh),56px);line-height:1.16;margin:6px 0 0;align-self:start;letter-spacing:normal}
+.home-screen #root #buddy-button{width:clamp(80px,14dvh,140px);float:none;grid-area:1/2/3/3;margin:0}
+.home-spaces,.home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,26px)}
+.home-spaces .space-link{
+ display:grid;align-content:center;align-items:center;grid-template-columns:auto 1fr auto;
+ padding:clamp(19px,3.7dvh,38px) clamp(20px,2.4vw,36px);column-gap:16px;
+ background:#b7e4cb;border:2.5px solid var(--ink);border-radius:20px;box-shadow:5px 6px var(--ink);
+ color:#142f38;transition:transform .18s,box-shadow .18s;min-height:clamp(150px,23dvh,248px)
+}
+.space-link:last-child{background:#ffb297}
+.space-link svg{width:clamp(38px,5.8dvh,58px);grid-area:1/1/2/2}
+.space-link small{font-size:clamp(13px,1.1vw,15px);letter-spacing:.06em;line-height:1.35;color:inherit}
+.home-screen .space-link h3{grid-column:1/3;margin:clamp(10px,1.5dvh,18px) 0 0;font-size:clamp(23px,2.5vw,36px);line-height:1.2}
+.home-screen .space-link p{grid-column:1/-1;color:inherit;font-size:clamp(15px,1.2vw,18px);line-height:1.4;margin:6px 0 0;font-weight:500;max-width:none}
+.space-link .go{grid-area:1/3/3/4;display:grid;place-items:center;align-self:start;width:46px;height:44px;border-radius:10px;background:#126659;color:#fff;font:700 27px/1 system-ui}
+.space-link:last-child .go{background:#933920}
+@media(hover:hover){.home-spaces .space-link:hover{transform:translate(-2px,-2px);box-shadow:7px 8px var(--ink)}}
+.home-spaces .space-link:active{transform:translate(3px,3px);box-shadow:2px 3px var(--ink)}
+.home-screen #root .home-actions :is(.quick-link,.pal-picker){
+ display:flex;align-items:center;justify-content:center;gap:9px;margin:0;width:100%;
+ color:var(--menu-ink);background:var(--menu);padding:11px 16px;min-height:clamp(46px,6.3dvh,62px);
+ line-height:1.25;font-weight:700;font-size:clamp(15px,1.24vw,18px);border-radius:12px;text-align:center;
+ border:1.5px solid var(--menu-edge);box-shadow:2px 3px var(--menu-shadow)
+}
+.home-screen #root .home-actions :is(.quick-link,.pal-picker):hover{background:var(--menu-hot)}
+.home-actions .pal-picker b{padding-left:10px;border-left:1px solid var(--menu-edge)}
+.home-actions .pal-picker i{font:700 20px/1 system-ui;transform:translateY(-3px)}
+.home-screen #root .charcha{
+ margin:0;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;
+ column-gap:clamp(12px,1.8vw,25px);padding:clamp(14px,2dvh,24px) clamp(18px,2.4vw,36px);border-radius:16px
+}
+.home-screen #root .charcha h3{font-size:clamp(20px,2vw,27px);line-height:1.2}
+.home-screen #root .charcha p{font-size:clamp(15px,1.2vw,18px);line-height:1.38;max-width:none;margin:0}
+.home-screen #root .charcha button{border-radius:10px;line-height:1.25}
+.home-screen .charcha .chai-icon{font-size:clamp(32px,4.8dvh,52px)}
+.home-screen .city{position:relative;flex:1 1 0;min-height:min(13dvh,13vw);aspect-ratio:auto;max-height:21vw;width:100%;overflow:hidden}
+.home-screen .city .bazaar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:max(100%,72dvh);height:auto}
+.home-screen[data-theme=night] .space-link{background:#173f40;color:#fff9e8;border-color:#80c8b5;box-shadow:4px 5px #0a172a}
+.home-screen[data-theme=night] .space-link:last-child{background:#583732;border-color:#f1ab90}
+.home-screen[data-theme=night] .space-link small{color:#ffe19d}
+.home-screen[data-theme=bahi] .space-link{background:#ffefc9;border-left:9px solid #923936;color:var(--ink);border-radius:6px 16px 16px 6px}
+.home-screen[data-theme=truck] .space-link{outline:2px solid #a63237;outline-offset:-8px}
+@media(max-width:1100px){.home-screen .toran{width:19vw;left:53%}}
+@media(max-width:879px){
+ .home-screen .toran{display:none}
+ .home-screen header{gap:9px;padding-inline:4.5%}
+ .home-screen #root{width:90%}
+ .home-screen #root .home-actions .pal-picker b{display:none}
+ .home-spaces .space-link{column-gap:9px;padding:19px}
+ .space-link .go{width:38px;height:38px}
+ .home-screen #root .charcha{column-gap:12px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .home-screen{--space:clamp(12px,2.1dvh,22px)}
+ .home-spaces{grid-template-columns:100%;gap:var(--space)}
+ .home-spaces .space-link{grid-template-columns:auto minmax(0,1fr) auto;min-height:clamp(88px,14dvh,145px);padding:16px;column-gap:12px;border-radius:16px;box-shadow:3px 4px var(--ink)}
+ .space-link svg{grid-row:1/3;width:clamp(34px,10vw,52px)}
+ .space-link .go{align-self:center}
+ .home-screen .space-link h3{grid-column:2;margin:4px 0 0;font-size:clamp(20px,5.3vw,29px)}
+ .home-screen .space-link p{display:none}
+ .space-link small{font-size:13px;letter-spacing:0}
+ .home-screen .city{min-height:9dvh;max-height:24dvh}
+}
+@media(max-width:560px){
+ .home-screen header .brand{font-size:25px;gap:6px;margin:0}
+ .home-screen header .brand span{font-size:20px;width:32px;line-height:28px}
+ .home-screen header :is(#profile-link,#home-menu){font-size:14px;gap:6px;padding:7px 9px}
+ .home-screen #root .home-title h2{font-size:clamp(23px,6.5vw,33px);margin-top:4px}
+ .home-screen #root #buddy-button{width:clamp(60px,17vw,86px)}
+ .home-screen #root .hello{font-size:17px}
+ .home-actions{gap:10px}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){font-size:14px;padding:9px 7px;gap:4px}
+ .home-screen #root .charcha{grid-template-columns:1fr auto;padding:14px;gap:7px 10px}
+ .home-screen #root .charcha>div:nth-child(2){display:contents}
+ .home-screen #root .charcha .chai-icon{display:none}
+ .home-screen #root .charcha h3{margin:0;font-size:19px}
+ .home-screen #root .charcha p{font-size:14px;grid-area:2/1/3/3}
+ .home-screen #root .charcha button{font-size:14px;min-height:40px;padding:7px 10px}
+ .home-screen #root .charcha h3:before{content:'☕ ';font-size:.88em}
+}
+@media(max-width:380px){
+ .home-screen header #profile-link span{display:none}
+ .home-screen header{gap:6px}
+ .home-screen .home-title{column-gap:6px}
+ .home-screen #root .home-title h2{font-size:22px}
+ .home-screen .space-link{column-gap:8px}
+ .home-screen #root .charcha h3:before{content:none}
+}
+@media(max-height:670px){
+ .home-screen{--space:11px}
+ .home-screen header{padding-block:7px}
+ .home-screen .city{min-height:0}
+ .home-screen #root .charcha{padding-block:10px}
+ .home-spaces .space-link{padding-block:13px;min-height:80px}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){padding-block:7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .home-screen{--space:9px}
+ .home-screen header{padding-block:4px}
+ .home-screen .toran,.home-screen .space-link p,.home-screen .space-link small,.home-screen #root .charcha .chai-icon{display:none}
+ .home-screen #root{width:91%;padding-block:5px}
+ .home-screen #root .home-title h2{font-size:22px;margin-top:0}
+ .home-screen #root .hello{font-size:15px}
+ .home-screen #root #buddy-button{width:49px}
+ .home-screen .space-link{display:flex;align-items:center;min-height:60px;padding:12px;gap:9px;border-radius:12px;box-shadow:3px 4px var(--ink)}
+ .home-screen .space-link svg{width:33px;flex:none}
+ .home-screen .space-link h3{margin:0;font-size:18px}
+ .home-screen .space-link .go{margin-left:auto;flex:none;width:31px;height:31px;font-size:22px;align-self:center}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){font-size:14px;padding:6px;min-height:40px}
+ .home-screen #root .charcha{grid-template-columns:1fr auto;padding:8px 14px}
+ .home-screen #root .charcha h3{font-size:17px;margin:0}
+ .home-screen #root .charcha p{font-size:14px}
+ .home-screen #root .charcha button{min-height:40px;padding:6px 10px}
+}
+.home-screen header[hidden]{display:none}
+.home-screen .city .bazaar{margin:0}
+.home-screen .home-title .hello{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.home-screen #root .home-title h2{text-wrap:balance}
+@media(min-width:880px){
+ .home-screen .city{margin-top:max(-7vw,-11dvh);max-height:24vw}
+ .home-screen .city .patang{top:35%;left:3%;width:3%}
+ .home-screen .city .patang+.patang{left:auto;right:2%;top:20%;width:2%}
+}
+@media(max-width:360px){
+ .home-screen .space-link h3{font-size:18px}
+ .home-screen .space-link small{font-size:12px}
+ .home-screen .space-link .go{width:32px;height:34px}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){font-size:13px}
+}
+@media(max-height:599px){
+ .home-screen .city{display:none}
+ .home-screen #root{margin:auto}
+}
+@media(min-width:880px){
+ .home-screen .city .bazaar{transform:translateX(-50%) scaleY(.86);transform-origin:center bottom}
+ .home-screen .city .patang{top:7%}
+ .home-screen .city .patang+.patang{top:12%}
+}
+@media(max-height:570px) and (orientation:portrait){
+ .home-screen{--space:9px}
+ .home-screen #root{padding-block:5px}
+ .home-spaces .space-link{min-height:65px;padding-block:10px}
+ .home-screen #root .charcha{padding-block:8px}
+ .home-screen #root .home-title h2{font-size:21px}
+ .home-screen #root .hello{font-size:15px}
+}
+@media(max-height:510px) and (orientation:portrait){
+ .home-screen .space-link small{display:none}
+ .home-screen .space-link h3{grid-row:1/3;margin:0}
+ .home-screen #root .charcha p{line-height:1.24}
+ .home-screen #root .home-actions .pal-picker i{display:none}
+}
+@media(max-height:379px) and (orientation:landscape){
+ .home-screen{--space:8px}
+ .home-screen #root .home-title h2{display:none}
+ .home-screen #root .hello{align-self:center;font-size:19px}
+ .home-screen #root .home-title #buddy-button{width:44px}
+ .home-screen #root{padding-block:3px}
+ .home-screen #root .charcha{padding-block:6px}
+ .home-screen #root .charcha p{line-height:1.22}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){padding:5px 7px}
+ .home-screen .space-link{min-height:52px;padding:8px 12px}
+}
+@media(max-height:400px) and (max-width:630px) and (orientation:landscape){
+ .home-screen .space-link .go{display:none}
+ .home-screen .space-link h3{font-size:16px}
+ .home-screen .space-link svg{width:26px}
+ .home-screen #root .charcha{display:flex;gap:8px}
+ .home-screen #root .charcha>div:nth-child(2){display:block;flex:1}
+ .home-screen #root .charcha h3{font-size:16px}
+ .home-screen #root .charcha p{font-size:13px}
+}
+/* Preserve touch targets when browser controls or landscape leave little height. */
+@media(max-height:570px){
+ body.home-screen[data-theme] header{padding-block:4px;border-bottom:0}
+ body.home-screen[data-theme] #root .charcha{padding:8px 13px}
+ body.home-screen[data-theme=truck] #root .charcha{outline:none}
+}
+@media(max-height:535px) and (orientation:portrait){
+ .home-screen #root .home-title h2{display:none}
+ .home-screen #root .hello{font-size:18px;align-self:center}
+ .home-screen #root .home-title #buddy-button{width:49px}
+}
+@media(max-height:350px) and (orientation:landscape){
+ body.home-screen #root .charcha{padding-block:5px}
+ .home-screen #root .charcha p{font-size:13px}
+ .home-screen #root .home-title{display:flex;align-items:center;justify-content:space-between;height:39px}
+ .home-screen #root .home-title #buddy-button{width:40px}
+ .home-screen .space-link h3{font-size:16px}
+ .home-screen .space-link .go{display:none}
+ .home-screen #root .home-actions :is(.quick-link,.pal-picker){font-size:14px}
+}
+.home-screen #home-options #outbox{width:100%;margin:0;padding:10px;background:var(--menu-hot);border:none;border-radius:9px;color:var(--menu-ink)}
+.home-screen #home-options #outbox .line{display:grid;gap:4px}
+.home-screen #home-options #outbox button{margin:0}
+.home-screen header:has(#outbox:not([hidden])) #home-menu{position:relative}
+.home-screen header:has(#outbox:not([hidden])) #home-menu::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#ff7549;border:2px solid var(--menu-edge);border-radius:4px}
