@@ -735,3 +735,25 @@ body[data-theme=night] #root .credits button{background:#394a69;color:white}
 #install-info{color:var(--menu-ink);background:var(--menu);width:min(425px,92vw);border:2px solid var(--menu-edge);border-radius:18px}
 #install-info::backdrop{background:#10182b88}
 #install-info form{padding:0;margin:0;box-shadow:none;border:0;background:none}
+
+#root .participants{min-width:0;margin:18px 0;padding:14px 16px;border:1px dashed var(--menu-edge);border-radius:16px}
+.participants legend{padding:0 6px;font-weight:750}
+.participants>div{display:flex;flex-wrap:wrap;gap:10px}
+#root .participants label{display:inline-flex;align-items:center;gap:9px;margin:0;padding:10px 14px;border:1px solid var(--menu-edge);border-radius:24px;background:var(--menu);color:var(--menu-ink)!important;cursor:pointer;max-width:100%}
+#root .participants label:has(:checked){background:var(--menu-on)}
+#root .participants input{margin:0;width:18px;height:18px;accent-color:#116655;flex:none}
+#root #pick-all{margin-top:12px;padding:8px 15px}
+#shares label[hidden],#outbox[hidden],.masked .qmoney{display:none!important}
+#root .loans{margin-block:28px}
+.loans .cash{grid-template-columns:repeat(2,minmax(0,1fr))}
+.loan{border-top:1px dashed var(--menu-edge);padding:15px 0}
+.loan summary{cursor:pointer}
+.loan summary strong{float:right}
+#root .loan form{box-shadow:none;padding:0;border:none;background:none}
+#root .loan button{margin:12px 0 0;padding:10px 18px}
+#root .loan [data-loan]{background:#913122;color:white}
+#outbox{width:min(87%,1160px);margin:16px auto;background:var(--menu);color:var(--menu-ink);border:2px solid var(--menu-edge);border-radius:16px;padding:12px 18px}
+#outbox button{padding:9px 15px;margin:5px 8px}
+.queued{padding:8px 0;border-top:1px dashed var(--menu-edge);overflow-wrap:anywhere}
+.solo-entry{grid-template-columns:1fr}
+@media(max-width:600px){.loans .cash{grid-template-columns:1fr}.loan summary strong{float:none;display:block}}
