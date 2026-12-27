@@ -635,6 +635,14 @@ document.addEventListener('click',event=>{
 },true)
 // The shell stays put. Only the selected section participates in layout.
 const screenLabels=[
+ ['Group polls','टोली का मतदान','Gang ki voting'],['Purchase or budget proposal','खरीद या बजट का प्रस्ताव','Kya khareedein, kitna kharch karein?'],
+ ['₹500 per person for dinner?','खाने के लिए ₹500 प्रति व्यक्ति?','Dinner ka ₹500 per head?'],
+ ['Create poll','मतदान शुरू करें','Voting shuru karo'],['Close poll','मतदान बंद करें','Voting band karo'],['Closed','मतदान समाप्त','Voting khatam'],
+ ['No polls yet','अभी कोई प्रस्ताव नहीं है','Pehla poll banao!'],['Yes','हाँ','Haan'],['No','नहीं','Nahi'],
+ ['Polls need database setup.','मतदान की सुविधा अभी तैयार नहीं है।','Voting ka setup baaki hai.'],
+ ['Could not sync polls. Refresh and try again.','मतदान अपडेट नहीं हुआ। फिर कोशिश करें।','Poll sync nahi hua. Refresh karo.'],
+ ['Payment reminder','भुगतान की याद','Udhaar yaad dilao'],['Message','संदेश','Message'],['Open WhatsApp','WhatsApp खोलें','WhatsApp kholo'],
+ ['Remind on WhatsApp','WhatsApp पर याद दिलाएँ','WhatsApp pe yaad dilao'],
  ['Total spending','कुल खर्च','Kul kharcha'],['Section','अनुभाग','Hissa'],['Previous','पिछला','Peechhe'],['Next','अगला','Aage'],
  ['Page','पन्ना','Panna'],['Overview','एक नज़र','Ek nazar'],['Expenses','खर्चे','Kharche'],
  ['Add expense','खर्च जोड़ें','Kharcha jodo'],['Budget & reports','बजट और रिपोर्ट','Budget aur report'],
@@ -770,12 +778,13 @@ function mountScreen(mode){
     rail.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)))
     root.querySelectorAll('[data-views]').forEach(el=>el.classList.toggle('offpage',!el.dataset.views.split(' ').includes(id)))
     const bill=root.querySelector('#bill-form'),invite=root.querySelector('#invite-box')
+    if(id==='polls'&&!document.body.classList.contains('masked'))root.querySelector('.polls')?.load()
     if(bill)bill.hidden=id!=='add'
     if(invite)invite.hidden=id!=='invite'
     root.querySelector('#invite')?.setAttribute('aria-expanded',String(id==='invite'))
     if(root.querySelector('#new-bill'))root.querySelector('#new-bill').setAttribute('aria-expanded',String(id==='add'))
     const masked=document.body.classList.contains('masked')
-    frame.classList.toggle('private-view',masked&&['add','income','budget','goals','loans','repay','tip'].includes(id))
+    frame.classList.toggle('private-view',masked&&['add','income','budget','goals','loans','repay','tip','polls'].includes(id))
     refresh(true)
   }
   function configure(key,items,initial,backLabel,backTarget){
@@ -833,7 +842,7 @@ function arrangeSpending(offline=false){
     return
   }
   markViews({'.top-tools':'none','.toli-title,.toli-summary':'overview','.toli-layout':'bills members','.bill-book':'bills','.balances':'members','.extras':'repay activity','.extras>section:first-child':'repay','.extras>section:last-child':'activity'})
-  const items=[['overview','Overview'],['add','＋ Add bill'],['bills','Group bills'],['members','Balances'],['repay','Repayments'],['activity','Group activity'],['invite','Invite']]
+  const items=[['overview','Overview'],['add','＋ Add bill'],['bills','Group bills'],['members','Balances'],['repay','Repayments'],['polls','Group polls'],['activity','Group activity'],['invite','Invite']]
   const button=q('#new-bill')
   button.onclick=()=>deck.choose('add')
   q('#cancel-bill').onclick=()=>{if(offline)update({code:''});else deck.choose('overview')}
@@ -1064,7 +1073,7 @@ function notice(message=''){
 function initSync(){
   const el=document.createElement('aside')
   el.id='outbox';root.before(el)
-  root.addEventListener('input',e=>{if(e.target.closest('form'))dirty=true})
+  root.addEventListener('input',e=>{if(e.target.closest('form')&&!e.target.closest('.polls'))dirty=true})
   window.addEventListener('offline',()=>notice())
   window.addEventListener('online',()=>flush(true))
   window.addEventListener('storage',e=>{if(e.key?.startsWith(outbox()))notice()})
@@ -1095,7 +1104,7 @@ async function flush(force=false){
         else break
       }
     }
-    if(!dirty&&!loading&&(saved||entryOnly||force)&&(path==='/personal'||group))await update({},root.querySelector('[type=month]')?.value)
+    if(!dirty&&!root.querySelector('.polls input')?.value&&!loading&&(saved||entryOnly||force)&&(path==='/personal'||group))await update({},root.querySelector('[type=month]')?.value)
     notice(saved?'Synced':readOutbox().length?'Waiting to sync':'')
   }finally{replaying=false}
 }
@@ -1118,7 +1127,7 @@ function cachedForm(payload){
   dirty=false
   notice('Offline entry only')
 }
-async function update(values = {},month) {
+async function update(values = {},month,deposit=false) {
   if(loading)return
   if(values.action&&values.action!=='delete')cancelDelete()
   loading=true
@@ -1147,6 +1156,7 @@ async function update(values = {},month) {
     calendarFields()
     arrangeSpending()
     notice()
+    if(add||deposit)coinFlight(deposit||payload.category==='Income')
   }catch(error){
     if(!data&&stored&&!error.rejected){
       const f=group?root.querySelector('#bill-form'):root.querySelector(payload.category==='Income'?'.earn form':'.ledger form')
@@ -1156,6 +1166,7 @@ async function update(values = {},month) {
       }
       dirty=false
       notice('Saved on this device')
+      coinFlight(payload.category==='Income')
     }else if(!data&&!payload.action&&!error.rejected){
       try{cachedForm(payload)}catch(e){tell(translate(e.message))}
     }else{
@@ -1298,6 +1309,15 @@ function showGroups({groups,members,rows,events=[],allocations={},names={}}){
       sum>0?(extra?extra+' × '+money(Math.ceil(sum/count))+' + '+(count-extra)+' × '+money(Math.floor(sum/count)):money(sum/count)+' each')+' · '+count+' members':'Split equally among '+count+' members'
   }
   setupGroup(people,me,events,net,form,preview)
+  groupPolls(team)
+  const cards=root.querySelectorAll('.balances .person')
+  ;[...people.values()].sort((a,b)=>Number(b.me)-Number(a.me)).forEach((person,i)=>{
+    if(person.me||person.balance>=0)return
+    const button=document.createElement('button')
+    button.className='remind';button.type='button';button.textContent='Remind on WhatsApp'
+    button.onclick=()=>remindMember(person.named?person.label:translate(person.label),title,money(-person.balance))
+    cards[i].append(button)
+  })
   quickEntry(form)
   preview()
   function filter(){
@@ -1521,7 +1541,8 @@ function planner(rows,plan={},month,income){
     get('#monthStats').innerHTML='<p><span>Spent</span> <b>'+money(spent)+'</b></p>'+(cap?`<progress max="${cap}" value="${spent}"></progress><span>${spent>cap?'Over budget':'Remaining'}</span> ${money(Math.abs(cap-spent))}`:'')
   }
   chosen.onchange()
-  const save=changes=>update({action:'plan',plan:{...plan,...changes}},chosen.value)
+  const save=changes=>update({action:'plan',plan:{...plan,...changes}},chosen.value,
+    !!changes.goals&&changes.goals.length>=goals.length&&changes.goals.some((g,i)=>g.saved>(goals[i]?.saved||0)))
   get('#budget').onsubmit=e=>{
     e.preventDefault()
     save({limits:{...plan.limits,[chosen.value]:Math.round(e.target.elements.limit.value*100)}})
@@ -4015,7 +4036,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=8',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=9',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -4366,4 +4387,103 @@ function stageDelete(id,month){
     update({action:'delete',id,code},month)
   },12000)
   pendingDelete={box,timer}
+}
+
+// Feedback is separate from the ledger and never replays during sync.
+function coinFlight(incoming){
+  if(document.body.classList.contains('still')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
+  document.querySelector('.coin-flight')?.remove()
+  const box=document.createElement('div')
+  box.className='coin-flight '+(incoming?'deposit':'spend')
+  box.setAttribute('aria-hidden','true')
+  box.innerHTML='<i></i>'
+  drawBank(box.firstChild)
+  dress(box.querySelector('svg'),chosenPal())
+  for(let i=-2;i<=2;i++){
+    const coin=document.createElement('b')
+    coin.textContent='₹'
+    coin.style.setProperty('--x',i*35+'px')
+    coin.style.animationDelay=(i+2)*105+'ms'
+    box.append(coin)
+  }
+  document.body.append(box)
+  setTimeout(()=>box.remove(),1480)
+}
+function remindMember(name,title,amount){
+  if(document.body.classList.contains('masked'))return
+  const text=chooseText(
+    'Hi '+name+'! A friendly reminder that your remaining balance in '+title+' is '+amount+'. Could you settle it when you get a chance? Thanks!',
+    'नमस्ते '+name+'! '+title+' में आपके '+amount+' बाकी हैं। समय मिले तो हिसाब पूरा कर देना। शुक्रिया!',
+    'Hey '+name+'! '+title+' mein tumhare '+amount+' baaki hain. Time mile toh hisaab clear kar dena, yaar! 🙌')
+  const dialog=document.createElement('dialog')
+  dialog.className='g-pop reminder'
+  dialog.innerHTML='<h3>Payment reminder</h3><label>Message<textarea rows="5" maxlength="800"></textarea></label><div class="pop-actions"><button>Cancel</button><button>Open WhatsApp</button></div>'
+  const field=dialog.querySelector('textarea'),buttons=dialog.querySelectorAll('button')
+  field.value=text
+  buttons[0].onclick=()=>dialog.close()
+  field.oninput=()=>buttons[1].disabled=!field.value.trim()
+  buttons[1].onclick=()=>{
+    if(!document.body.classList.contains('masked')&&field.value.trim())
+      window.open('https://wa.me/?text='+encodeURIComponent(field.value.trim()),'_blank','noopener,noreferrer')
+    dialog.close()
+  }
+  dialog.onclose=()=>dialog.remove()
+  document.body.append(dialog);localize(dialog);dialog.showModal()
+}
+function groupPolls(code){
+  const panel=document.createElement('section')
+  panel.className='polls offpage'
+  panel.dataset.views='polls'
+  panel.innerHTML='<div class="line"><h3>Group polls</h3><button type="button">↻ Refresh</button></div><form><label>Purchase or budget proposal<input name="question" required maxlength="140" placeholder="₹500 per person for dinner?"></label><button>Create poll</button></form><p role="status"></p><div class="ballots"></div>'
+  root.append(panel)
+  const form=panel.querySelector('form'),list=panel.querySelector('.ballots'),status=panel.querySelector('p')
+  let busy=false
+  function show(rows){
+    list.replaceChildren()
+    if(!rows.length)status.textContent='No polls yet'
+    for(const row of rows){
+      const card=document.createElement('article')
+      card.innerHTML='<h4 data-original></h4><div class="line"></div>'
+      card.querySelector('h4').textContent=row.question
+      const line=card.querySelector('.line')
+      for(const choice of [true,false]){
+        const b=document.createElement('button')
+        b.type='button'
+        b.innerHTML='<span>'+(choice?'Yes':'No')+'</span> · '+Number(choice?row.yes:row.no)
+        b.setAttribute('aria-pressed',String(row.mine===choice))
+        b.disabled=row.closed
+        b.onclick=()=>run('vote',{id:row.id,choice})
+        line.append(b)
+      }
+      if(row.closed||row.owner){
+        const close=document.createElement(row.closed?'small':'button')
+        close.textContent=row.closed?'Closed':'Close poll'
+        if(!row.closed)close.onclick=async()=>{if(await ask(row.question,'Close poll'))run('close',{id:row.id})}
+        line.append(close)
+      }
+      list.append(card)
+    }
+  }
+  async function run(op,extra={}){
+    if(busy||!panel.isConnected||code!==team)return
+    busy=true;panel.inert=true;status.textContent='Loading…'
+    try{
+      const {data,error}=await client.rpc('gullak_poll',{payload:{code,op,...extra}})
+      if(error||!Array.isArray(data))throw error||new Error()
+      form.hidden=false
+      if(op==='create')form.reset()
+      status.textContent=''
+      show(data)
+      deck.refresh(op==='create')
+    }catch(e){
+      if(e?.code==='PGRST202')form.hidden=true
+      status.textContent=e?.code==='PGRST202'?'Polls need database setup.':'Could not sync polls. Refresh and try again.'
+    }finally{panel.inert=false;busy=false}
+  }
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const question=form.elements.question.value.trim()
+    if(question)run('create',{question})
+  }
+  panel.load=panel.querySelector('button').onclick=()=>run('list')
 }
