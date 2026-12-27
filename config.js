@@ -1,11 +1,22 @@
 if(typeof window!=='undefined') window.settings = {url:'https://itksirvebecjfrlbcxat.supabase.co', key:'sb_publishable_JXCZsP6Jg1JHEOJMYT5J0g_PZ_zy0RK', google:true, phone:false, smtp:false}
-
 else {
-  // Keep all account data, pages and authentication callbacks network-only.
-  self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()))
-  self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
+  // Only public shell assets are cached. Never cache auth requests or API responses.
+  const cacheName='gullak-shell-40'
+  const assets=['/','/style.css?v=40','/config.js?v=40','/app.js?v=gullak40','/vendor/supabase-2.121.0.js']
+  self.addEventListener('install',event=>event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName)
+    await cache.addAll(assets.map(url=>new Request(new URL(url,self.location.origin),{cache:'reload'})))
+    await self.skipWaiting()
+  })()))
+  self.addEventListener('activate',event=>event.waitUntil((async()=>{
+    for(const key of await caches.keys())if(key.startsWith('gullak-shell-')&&key!==cacheName)await caches.delete(key)
+    await self.clients.claim()
+  })()))
   self.addEventListener('fetch',event=>{
-    if(event.request.mode!=='navigate'||event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return
-    event.respondWith(fetch(event.request).catch(()=>new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gullak · Offline</title><body style="background:#123e40;color:#ffebbe;text-align:center;font:18px system-ui;padding:20vh 20px"><h1>₹ Gullak</h1><p>You're offline. Reconnect to see your private ledger.</p><a href="/" style="color:white">Try again</a></body></html>`,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})))
+    const req=event.request,url=new URL(req.url)
+    if(req.method!=='GET'||url.origin!==self.location.origin)return
+    const key=req.mode==='navigate'&&['/','/index.html'].includes(url.pathname)?'/':url.pathname+url.search
+    if(!assets.includes(key))return
+    event.respondWith(fetch(req).catch(async()=> (await caches.open(cacheName)).match(key)))
   })
 }
