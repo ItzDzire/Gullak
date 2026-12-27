@@ -732,9 +732,6 @@ body[data-theme=night] .cash>div:last-child{background:#35476e}
 body.masked #root .planner #buddy-button{display:none}
 body[data-theme=night] #root .insights .bars button{color:#fff6d8!important}
 body[data-theme=night] #root .credits button{background:#394a69;color:white}
-#install-info{color:var(--menu-ink);background:var(--menu);width:min(425px,92vw);border:2px solid var(--menu-edge);border-radius:18px}
-#install-info::backdrop{background:#10182b88}
-#install-info form{padding:0;margin:0;box-shadow:none;border:0;background:none}
 
 #root .participants{min-width:0;margin:18px 0;padding:14px 16px;border:1px dashed var(--menu-edge);border-radius:16px}
 .participants legend{padding:0 6px;font-weight:750}
@@ -757,3 +754,34 @@ body[data-theme=night] #root .credits button{background:#394a69;color:white}
 .queued{padding:8px 0;border-top:1px dashed var(--menu-edge);overflow-wrap:anywhere}
 .solo-entry{grid-template-columns:1fr}
 @media(max-width:600px){.loans .cash{grid-template-columns:1fr}.loan summary strong{float:none;display:block}}
+
+/* Companion cards and account dialogs */
+dialog.g-pop{box-sizing:border-box;position:fixed;margin:auto;inset:0;background:var(--menu);color:var(--menu-ink);border:2px solid var(--menu-edge);box-shadow:6px 7px var(--menu-shadow);border-radius:26px;width:min(436px,92vw);max-height:90dvh;padding:0 clamp(15px,5vw,26px) 24px;text-align:center;overflow:auto;overscroll-behavior:contain}
+.g-pop::backdrop{background:#0c172a9c;backdrop-filter:blur(4px)}
+.g-pop .pop-band{margin:0 -26px 18px;height:15px;border-bottom:2px solid var(--menu-edge);background:repeating-linear-gradient(60deg,var(--menu-on) 0 13px,#df7050 13px 26px,var(--menu) 26px 39px,#138e80 39px 52px)}
+.g-pop .buddy{float:none;display:block;width:93px;margin:0 auto 8px;overflow:visible}
+body .g-pop h3{font-size:1.65rem;line-height:1.28;margin:0 0 14px;color:var(--menu-ink)}
+body .g-pop p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;margin:0 0 20px;color:inherit}
+.g-pop p:empty{display:none}
+.pop-actions{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+body dialog.g-pop button,#root .pal-picker{background:var(--menu);color:var(--menu-ink);border:2px solid var(--menu-edge);border-radius:16px;box-shadow:3px 3px var(--menu-shadow);padding:11px 19px;margin:0;min-height:46px;font:inherit;font-weight:700;line-height:1.35}
+#root .pal-picker{margin:26px auto 8px;display:block;border-radius:28px;font-size:1rem}
+#root .pal-picker b{color:var(--menu-mark)}
+body dialog.g-pop button:hover,#root .pal-picker:hover{background:var(--menu-hot)}
+body dialog.g-pop button.danger{background:#a33528;color:white;border-color:#772721}
+body dialog.g-pop button:focus-visible{outline:3px solid var(--menu-mark);outline-offset:3px}
+.pop-options:not(:empty){display:grid;gap:12px;margin:20px 0}
+body dialog.g-pop .pop-options button{display:grid;grid-template-columns:clamp(46px,14vw,66px) 1fr 20px;align-items:center;gap:10px;text-align:left;padding:10px 12px;font-size:1.05rem}
+.g-pop .pop-options .buddy{width:100%;margin:0}
+.g-pop .pop-options span span{display:block;font-size:.92rem;font-weight:500;margin-top:4px}
+body dialog.g-pop button[aria-pressed=true]{background:var(--menu-on)}
+.buddy[data-pal=munshi] .matka>path:first-child{fill:#f4b251}
+.buddy[data-pal=gudiya] .matka>path:first-child{fill:#fc937e}
+@keyframes palNod{50%{transform:translateY(5px) scaleY(.95)}}
+@keyframes palSway{50%{transform:translateY(-6px) rotate(4deg)}}
+@keyframes popArrival{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) dialog.g-pop[open]{animation:popArrival .2s ease-out}
+ body:not(.still) .buddy[data-pal=munshi] .matka{animation:palNod 3.8s ease-in-out infinite}
+ body:not(.still) .buddy[data-pal=gudiya] .matka{animation:palSway 2.7s ease-in-out infinite}
+}
