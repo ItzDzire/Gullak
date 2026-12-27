@@ -1,8 +1,8 @@
 if(typeof window!=='undefined') window.settings = {url:'https://itksirvebecjfrlbcxat.supabase.co', key:'sb_publishable_JXCZsP6Jg1JHEOJMYT5J0g_PZ_zy0RK', google:true, phone:false, smtp:false}
 else {
   // Only public shell assets are cached. Never cache auth requests or API responses.
-  const cacheName='gullak-shell-42'
-  const assets=['/','/style.css?v=42','/config.js?v=42','/app.js?v=gullak42','/vendor/supabase-2.121.0.js','/jaipur.svg']
+  const cacheName='gullak-shell-43'
+  const assets=['/','/style.css?v=43','/config.js?v=43','/app.js?v=gullak43','/vendor/supabase-2.121.0.js','/jaipur.svg']
   self.addEventListener('install',event=>event.waitUntil((async()=>{
     const cache=await caches.open(cacheName)
     await cache.addAll(assets.map(url=>new Request(new URL(url,self.location.origin),{cache:'reload'})))
