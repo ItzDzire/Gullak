@@ -48,6 +48,7 @@ function guardSession(session){
     expired=true
     clearTimeout(timer)
     write(0)
+    document.getElementById('outbox')?.remove()
     document.querySelector('.datebook')?.remove()
     root.replaceChildren()
     document.querySelector('nav').hidden=true
@@ -90,7 +91,8 @@ function guardSession(session){
   window.addEventListener('storage',event=>{if(event.key===key)check()})
   client.auth.onAuthStateChange((event,next)=>{
     if(event==='SIGNED_OUT'||(next&&next.user.id!==session.user.id)){
-      document.querySelector('.datebook')?.remove()
+      document.getElementById('outbox')?.remove()
+    document.querySelector('.datebook')?.remove()
     root.replaceChildren()
       location.replace(base)
     }else if(next)session=next
@@ -196,6 +198,7 @@ async function start(){
   document.querySelector('#logout').hidden=false
   current=session.user
   privateView()
+  initSync()
   const profileLink=document.createElement('a')
   profileLink.href='#profile'
   profileLink.id='profile-link'
@@ -483,6 +486,36 @@ for(const row of [["Install", "इंस्टॉल करें", "Install kar
 ["Check your monthly balance.", "महीने का हिसाब देखो।", "Mahine ka hisaab dekha?"],
 ["Over your budget this month.", "महीने का बजट पार हो गया।", "Budget paar, bhidu!"],
 ["You hit your savings goal!", "बचत का लक्ष्य पूरा!", "Goal poora, jhakaas!"]])words.set(row[0],row)
+for(const row of [["Split between", "किस-किस में बाँटें?", "Kis-kis ka hissa?"],
+["Select all", "सबको चुनें", "Sabko jodo"],
+["Choose at least one person", "कम से कम एक साथी चुनें", "Ek saathi toh chuno"],
+["Lending & borrowing", "उधार का हिसाब", "Udhaar ka hisaab"],
+["To receive", "लेना है", "Lena hai"],
+["To repay", "चुकाना है", "Dena hai"],
+["＋ New loan", "＋ नया उधार", "＋ Naya udhaar"],
+["Direction", "लेन-देन", "Liya ya diya?"],
+["I lent", "मैंने दिया", "Maine diya"],
+["I borrowed", "मैंने लिया", "Maine liya"],
+["Person", "नाम", "Kiska naam?"],
+["Save loan", "उधार दर्ज करें", "Udhaar likho"],
+["Original amount", "मूल रकम", "Asli rakam"],
+["Repayment (₹)", "वापसी (₹)", "Waapsi (₹)"],
+["Delete this loan and its history?", "उधार और उसकी सारी वापसी का हिसाब मिटाएँ?", "Poora udhaar aur waapsi ka hisaab mita dein?"],
+["Sync status", "मिलान की स्थिति", "Sync ka haal"],
+["Offline", "ऑफ़लाइन", "Net nahi hai"],
+["Retry sync", "फिर कोशिश करें", "Phir try karo"],
+["Pending on this device. Totals update after sync.", "अभी इसी डिवाइस पर है। मिलान के बाद कुल रकम बदलेगी।", "Abhi isi device par hai. Sync ke baad total badlega."],
+["Discard", "हटाएँ", "Hatao"],
+["Discard pending entry?", "बाकी प्रविष्टि हटाएँ?", "Pending entry hata dein?"],
+["Reload ledger", "खाता फिर खोलें", "Khaata phir kholo"],
+["Discard unsaved changes?", "बिना सहेजे बदलाव हटाएँ?", "Bina save kiye hata dein?"],
+["Synced", "हिसाब मिल गया", "Hisaab sync ho gaya"],
+["Waiting to sync", "मिलान बाकी है", "Sync baaki hai"],
+["Offline entry only", "अभी सिर्फ़ खर्च दर्ज करें", "Abhi sirf kharcha likho"],
+["Saved on this device", "इसी डिवाइस पर सहेजा गया", "Isi device par save ho gaya"],
+["Open this group online once before entering bills offline.", "पहले इस टोली को ऑनलाइन खोलें।", "Pehle is toli ko online kholo."],
+["Reconnect to make this change.", "बदलाव के लिए इंटरनेट चाहिए।", "Iske liye net chahiye."],
+["Open your groups online first.", "पहले अपनी टोली ऑनलाइन खोलें।", "Pehle apni toli online kholo."]])words.set(row[0],row)
 const languages=['en-IN','hi','hi-Latn']
 let locale=2
 try{const saved=languages.indexOf(localStorage.getItem('gullak-language'));if(saved>=0)locale=saved}catch{}
@@ -688,22 +721,167 @@ function sourcePage(signedIn){
   openFile(0)
 }
 
+// Each account has its own outbox. Replays use the same server receipt ID.
+let replaying=false,dirty=false,entryOnly=false
+const outbox=()=> 'gullak.outbox.'+current.id+'.'
+const rosterKey=code=>'gullak.roster.'+current.id+'.'+code
+function readOutbox(){
+  try{return Object.keys(localStorage).filter(k=>k.startsWith(outbox())).map(k=>JSON.parse(localStorage.getItem(k))).filter(x=>x?.account===current.id).sort((a,b)=>a.queued-b.queued)}catch{return []}
+}
+function notice(message=''){
+  const area=document.getElementById('outbox')
+  if(!area)return
+  const list=readOutbox()
+  area.hidden=!list.length&&!message&&navigator.onLine&&!entryOnly
+  area.innerHTML=`<div class="line"><strong>${navigator.onLine?'Sync status':'Offline'}</strong><span role="status">${escapeText(message)}</span>${list.length?'<button type="button" id="retry">Retry sync</button>':''}</div>`
+  if(list.length){
+    area.querySelector('#retry').onclick=()=>flush(true)
+    area.insertAdjacentHTML('beforeend','<p>Pending on this device. Totals update after sync.</p>')
+    for(const p of list){
+      const item=document.createElement('div')
+      item.className='queued'
+      item.innerHTML=`<b data-original>${escapeText(p.title)}</b> · <span>${p.space==='groups'?'Group spending':'Personal spending'}</span> · ${escapeText(p.day)} <span class="qmoney">${money(p.amount)}</span>`
+      if(p.issue){
+        const reason=document.createElement('span')
+        reason.textContent=' · '+p.issue
+        const discard=document.createElement('button')
+        discard.textContent='Discard'
+        discard.onclick=()=>{if(confirm(translate('Discard pending entry?'))){localStorage.removeItem(outbox()+p.request);notice()}}
+        item.append(reason,discard)
+      }
+      area.append(item)
+    }
+  }
+  if(entryOnly||dirty&&message){
+    const refresh=document.createElement('button')
+    refresh.textContent='Reload ledger'
+    refresh.onclick=()=>{if(!dirty||confirm(translate('Discard unsaved changes?')))location.reload()}
+    area.append(refresh)
+  }
+}
+function initSync(){
+  const el=document.createElement('aside')
+  el.id='outbox';root.before(el)
+  root.addEventListener('input',e=>{if(e.target.closest('form'))dirty=true})
+  window.addEventListener('offline',()=>notice())
+  window.addEventListener('online',()=>flush(true))
+  window.addEventListener('storage',e=>{if(e.key?.startsWith(outbox()))notice()})
+  window.addEventListener('focus',()=>flush())
+  setInterval(()=>flush(),30000)
+  notice()
+  setTimeout(()=>flush(),600)
+}
+async function sendEntry(payload){
+  const response=await client.rpc('gullak_sync',{payload})
+  if(response.error)throw Object.assign(new Error(response.error.message),{rejected:response.status>=400&&response.status<500&&![401,408,429].includes(response.status)})
+  return response.data
+}
+async function flush(force=false){
+  if(!navigator.onLine||loading||replaying||!current||!document.getElementById('outbox'))return
+  const items=readOutbox().filter(p=>force||!p.issue)
+  if(!items.length&&!force)return
+  replaying=true
+  let saved=false
+  try{
+    for(const p of items){
+      try{
+        await sendEntry(p)
+        localStorage.removeItem(outbox()+p.request)
+        saved=true
+      }catch(err){
+        if(err.rejected)localStorage.setItem(outbox()+p.request,JSON.stringify({...p,issue:err.message}))
+        else break
+      }
+    }
+    if(!dirty&&!loading&&(saved||entryOnly||force)&&(path==='/personal'||group))await update({},root.querySelector('[type=month]')?.value)
+    notice(saved?'Synced':readOutbox().length?'Waiting to sync':'')
+  }finally{replaying=false}
+}
+function cachedForm(payload){
+  const code=payload.code||''
+  const cached=JSON.parse(sessionStorage.getItem(rosterKey(code))||'null')
+  if(group&&code&&!cached)throw Error('Open this group online once before entering bills offline.')
+  const data=group?(cached||{groups:[],members:[],team:''}):{team:''}
+  team=data.team
+  render({...data,rows:[]})
+  root.querySelectorAll('.insights,.planner,.history,.ledger section,.expense,.toli-summary,.toli .extras,.group-actions,#invite,.bill-book,.balances').forEach(el=>el.remove())
+  if(group&&team)root.querySelector('.toli-layout')?.remove()
+  if(group&&!team&&!data.groups.length)root.querySelector('.directory').textContent='Open your groups online first.'
+  if(!group)root.querySelector('article')?.remove()
+  root.querySelector('.ledger')?.classList.add('solo-entry')
+  if(group&&team)root.querySelector('#new-bill').click()
+  calendarFields()
+  entryOnly=true
+  dirty=false
+  notice('Offline entry only')
+}
 async function update(values = {},month) {
-  if (loading) return
-  loading = true
-  root.inert = true
-  try {
-    const {data,error} = await during("चिल्लर गिन रहे हैं…",()=>client.rpc('gullak_named',{payload:{code:team,space:group?'groups':'personal',...values}}))
-    if(error) throw error
-    team = data.team
+  if(loading)return
+  loading=true
+  root.inert=true
+  const payload={code:team,space:group?'groups':'personal',...values,account:current.id}
+  const add=payload.action==='add'
+  let stored=false,data
+  try{
+    if(add||['loan','return'].includes(payload.action))payload.request=crypto.randomUUID()
+    if(add){
+      payload.queued=Date.now()
+      localStorage.setItem(outbox()+payload.request,JSON.stringify(payload))
+      stored=true
+    }
+    if(!navigator.onLine)throw Error('Reconnect to make this change.')
+    data=await during("चिल्लर गिन रहे हैं…",()=>sendEntry(payload))
+    if(stored)localStorage.removeItem(outbox()+payload.request)
+    team=data.team
+    if(group)try{
+      const {groups,members,names}=data
+      sessionStorage.setItem(rosterKey(''),JSON.stringify({team:'',groups,members:[]}))
+      if(team)sessionStorage.setItem(rosterKey(team),JSON.stringify({team,groups,members,names}))
+    }catch{}
+    entryOnly=false;dirty=false
     render(data,month)
     calendarFields()
-  } catch (error) {
-    if (!root.querySelector('form')) root.innerHTML = back+'<p>Could not load expenses. Refresh to retry.</p>'
-    alert(error.message)
-  } finally { root.inert = false; loading = false }
+    notice()
+  }catch(error){
+    if(!data&&stored&&!error.rejected){
+      const f=group?root.querySelector('#bill-form'):root.querySelector(payload.category==='Income'?'.earn form':'.ledger form')
+      if(f){
+        f.elements.title.value='';f.elements.amount.value=''
+        if(group){f.querySelectorAll('#shares input').forEach(i=>i.value='0');f.oninput()}
+      }
+      dirty=false
+      notice('Saved on this device')
+    }else if(!data&&!payload.action&&!error.rejected){
+      try{cachedForm(payload)}catch(e){alert(translate(e.message))}
+    }else{
+      if(stored&&error.rejected)localStorage.removeItem(outbox()+payload.request)
+      if(!root.querySelector('form'))root.innerHTML=back+'<p>Could not load expenses. Refresh to retry.</p>'
+      alert(translate(error.message))
+    }
+  }finally{root.inert=false;loading=false}
 }
-
+function loanBook(loans){
+  const book=document.createElement('section')
+  book.className='insights loans'
+  const left=l=>l.amount-l.paid
+  const balance=d=>loans.filter(l=>l.direction===d).reduce((n,l)=>n+left(l),0)
+  const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+  book.innerHTML=`<h3>Lending &amp; borrowing</h3>
+    <div class="cash"><div><span>To receive</span><b>${money(balance('lent'))}</b></div><div><span>To repay</span><b>${money(balance('borrowed'))}</b></div></div>
+    <details class="earn"><summary>＋ New loan</summary>
+    <form data-action="loan"><div class="fields">
+    <label>Direction<select name="direction"><option value="lent">I lent</option><option value="borrowed">I borrowed</option></select></label>
+    <label>Person<input name="title" maxlength="60" required pattern=".*\\S.*"></label>
+    <label>Amount (₹)<input type="number" name="amount" min=".01" step=".01" max="1000000000" required></label>
+    <label>Date<input type="date" name="day" value="${date}" required></label></div><button>Save loan</button></form></details>
+    ${loans.map(l=>`<details class="loan"><summary><b data-original>${escapeText(l.person)}</b> · <span>${l.direction==='lent'?'I lent':'I borrowed'}</span> · ${escapeText(l.day)} <strong>${left(l)?money(left(l)):'<span>Settled</span>'}</strong></summary>
+    <p><span>Original amount</span> ${money(l.amount)}</p>
+    ${l.history.map(h=>`<p>${new Date(h.stamp).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})} · ${money(h.amount)}</p>`).join('')}
+    ${left(l)?`<form data-action="return"><input type="hidden" name="id" value="${escapeText(l.id)}"><label>Repayment (₹)<input name="amount" type="number" min=".01" max="${left(l)/100}" step=".01" value="${left(l)/100}" required></label><button>Record repayment</button></form>`:''}
+    <button type="button" data-loan="${escapeText(l.id)}">Delete</button></details>`).join('')}`
+  root.querySelector('.planner').after(book)
+  book.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{if(confirm(translate('Delete this loan and its history?')))update({action:'removeLoan',id:b.dataset.loan})})
+}
 const categories = ['Food','Metro','Cab','Shopping','Entertainment','Bills','Other']
 const billIcons = ['🍽️','🚇','🚕','🛍️','🎬','🧾','🪙']
 function portion(amount, count, index){
@@ -808,10 +986,10 @@ function showGroups({groups,members,rows,events=[],allocations={},names={}}){
   }
   const form=get('bill-form')
   get('cancel-bill').onclick=get('new-bill').onclick=()=>toggle(get('new-bill'),form)
-  function preview(){
+  function preview(count=members.length){
     const sum=Math.round(Number(form.elements.amount.value)*100)
-    const count=members.length,extra=sum%count
-    get('split-preview').textContent=count===1?'Only you are in this group. Invite others before adding a shared bill.':
+    const extra=sum%count
+    get('split-preview').textContent=members.length===1?'Only you are in this group. Invite others before adding a shared bill.':
       sum>0?(extra?extra+' × '+money(Math.ceil(sum/count))+' + '+(count-extra)+' × '+money(Math.floor(sum/count)):money(sum/count)+' each')+' · '+count+' members':'Split equally among '+count+' members'
   }
   setupGroup(people,me,events,net,form,preview)
@@ -862,6 +1040,7 @@ function render(data,month) {
       escapeText(r.day)+' · <span>'+escapeText(r.category)+'</span>'+
       (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article><span lang="hi">अभी तो खाता खाली है!</span> Add your first expense above.</article>')
   planner(rows,plan,month||today.slice(0,7),income)
+  loanBook(data.loans||[])
 }
 
 root.addEventListener('submit', event=>{
@@ -927,22 +1106,32 @@ function setupGroup(people,me,events,net,form,preview){
     pic.innerHTML=qr.createSvgTag(4,20)
     invite.append(pic)
   }
-  const all=[...people.values()]
-  form.querySelector('.fields').insertAdjacentHTML('afterend',`<label>Split method<select id="method"><option value="even">Equal shares</option><option value="exact">Exact amounts</option></select></label>
+  const all=[...people.values()].sort((a,b)=>a.id-b.id)
+  form.querySelector('.fields').insertAdjacentHTML('afterend',`<fieldset class="participants"><legend>Split between</legend><div>${all.map(p=>`<label><input type="checkbox" checked value="${p.id}"><span>${memberText(p)}</span></label>`).join('')}</div><button type="button" id="pick-all">Select all</button></fieldset><label>Split method<select id="method"><option value="even">Equal shares</option><option value="exact">Exact amounts</option></select></label>
   <div class="fields" id="shares" hidden>${all.map(p=>`<label><span>${memberText(p)}</span> ₹<input type="number" inputmode="decimal" min="0" step="0.01" value="0" disabled required></label>`).join('')}</div>`)
   const method=form.querySelector('#method'),fields=[...form.querySelectorAll('#shares input')]
-  const parts=()=>fields.map(input=>Math.round(Number(input.value)*100))
+  const picks=[...form.querySelectorAll('.participants input')]
+  const included=(_,i)=>picks[i].checked
+  form.querySelector('#pick-all').onclick=()=>{picks.forEach(p=>p.checked=true);form.oninput()}
+  const parts=()=>fields.filter(included).map(input=>Math.round(Number(input.value)*100))
   form.oninput=method.onchange=()=>{
     const equal=method.value==='even'
     form.querySelector('#shares').hidden=equal
-    fields.forEach(input=>input.disabled=equal)
+    const count=picks.filter(p=>p.checked).length
+    fields.forEach((input,i)=>{input.disabled=equal||!picks[i].checked;input.parentElement.hidden=!picks[i].checked})
+    if(!count){
+      const warning=translate('Choose at least one person')
+      form.elements.amount.setCustomValidity(warning)
+      form.querySelector('output').textContent=warning
+      return
+    }
     const diff=Math.round(Number(form.elements.amount.value)*100)-parts().reduce((a,b)=>a+b,0)
     const msg=diff?chooseText('Unallocated','बाकी','Baaki')+' '+money(diff):translate('Balanced')
     form.elements.amount.setCustomValidity(equal||!diff?'':msg)
-    if(equal)preview()
+    if(equal)preview(count)
     else form.querySelector('output').textContent=msg
   }
-  form.splitData=()=>method.value==='exact'?{parts:parts(),ids:all.map(p=>p.id)}:{}
+  form.splitData=()=>({participants:all.filter(included).map(p=>p.id),...(method.value==='exact'?{parts:parts()}:{})})
   const receivers=all.filter(p=>p.balance>0)
   const repay=net<0&&receivers.length
   const panel=document.createElement('div')
@@ -3505,7 +3694,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=1',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=4',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
