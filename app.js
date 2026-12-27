@@ -48,7 +48,7 @@ function guardSession(session){
     expired=true
     clearTimeout(timer)
     write(0)
-    document.getElementById('outbox')?.remove()
+    cancelDelete();document.getElementById('outbox')?.remove()
     document.querySelector('.datebook')?.remove()
     root.replaceChildren()
     document.querySelector('nav').hidden=true
@@ -91,7 +91,7 @@ function guardSession(session){
   window.addEventListener('storage',event=>{if(event.key===key)check()})
   client.auth.onAuthStateChange((event,next)=>{
     if(event==='SIGNED_OUT'||(next&&next.user.id!==session.user.id)){
-      document.getElementById('outbox')?.remove()
+      cancelDelete();document.getElementById('outbox')?.remove()
     document.querySelector('.datebook')?.remove()
     root.replaceChildren()
       location.replace(base)
@@ -184,13 +184,16 @@ async function start(){
   if(!client){login();root.querySelector('[role=status]').textContent='Sign-in is awaiting provider setup. No details will be sent.';root.querySelectorAll('button,input').forEach(el=>el.disabled=true);return}
   const {data:{session}}=await during("बस, गुल्लक खुलने वाली है…",()=>client.auth.getSession())
   if(path==='/logout'){
+    sessionStorage.removeItem('gullak-launch')
     const {error}=await during("Signing out…",()=>client.auth.signOut({scope:'local'}))
     if(error){tell(error.message);return}
     location.replace(base);return
   }
   if(session&&!guardSession(session))return
   if(path==='/source'){sourcePage(!!session);return}
-  if(!session){login();return}
+  if(!session){if(path==='/personal'&&location.hash.includes('?quick'))sessionStorage.setItem('gullak-launch','quick');else if(path==='/groups')sessionStorage.setItem('gullak-launch','groups');login();return}
+  const launch=sessionStorage.getItem('gullak-launch')
+  if(launch){sessionStorage.removeItem('gullak-launch');const dest=launch==='quick'?'#personal?quick=1':'#groups';if(location.hash!==dest){location.replace(base+dest);return}}
   if(sessionStorage.getItem('gullak-invite')&&path!=='/groups'){
     location.replace(base+'#groups');return
   }
@@ -517,6 +520,7 @@ for(const row of [["Split between", "किस-किस में बाँट�
 ["Open this group online once before entering bills offline.", "पहले इस टोली को ऑनलाइन खोलें।", "Pehle is toli ko online kholo."],
 ["Reconnect to make this change.", "बदलाव के लिए इंटरनेट चाहिए।", "Iske liye net chahiye."],
 ["Open your groups online first.", "पहले अपनी टोली ऑनलाइन खोलें।", "Pehle apni toli online kholo."]])words.set(row[0],row)
+for(const row of [["＋ Quick expense entry","＋ झटपट खर्च दर्ज करें","＋ Jhatpat kharcha"],["Save or reload unsaved changes before deleting.","हटाने से पहले बदलाव सहेजें या पेज फिर खोलें।","Delete se pehle changes save karo ya page reload karo."],["Your browser may use an online speech service.","आपका ब्राउज़र ऑनलाइन वाणी सेवा का उपयोग कर सकता है।","Browser online speech service use kar sakta hai."],["Truck Art", "ट्रक कला", "Truck Art"], ["Bahi Khata", "बही खाता", "Bahi Khata"], ["✺ Truck Art", "✺ ट्रक कला", "✺ Truck Art"], ["▤ Bahi Khata", "▤ बही खाता", "▤ Bahi Khata"], ["Quick expense entry", "झटपट खर्च दर्ज करें", "Jhatpat kharcha"], ["Say or type your expense", "अपना खर्च बोलें या लिखें", "Kharcha bolo ya likho"], ["Kal metro mein 60 rupaye kharch kiye", "कल मेट्रो में 60 रुपये खर्च किए", "Kal metro mein 60 rupaye kharch kiye"], ["Voice language", "बोलने की भाषा", "Bolne ki language"], ["Speak", "बोलें", "Bolo"], ["Stop", "रोकें", "Bas karo"], ["Fill details →", "विवरण भरें →", "Details bharo →"], ["Type or say an expense first.", "पहले खर्च बोलें या लिखें।", "Pehle kharcha bolo ya likho."], ["Enter or check the amount manually.", "रकम खुद भरें या जाँचें।", "Rakam khud check karo."], ["Review the details below, then save.", "नीचे विवरण जाँचकर सहेजें।", "Neeche details check karo, phir save karo."], ["Voice entry is unavailable here. You can still type your expense.", "यहाँ बोलकर दर्ज करना उपलब्ध नहीं है। खर्च लिख सकते हैं।", "Yahan voice entry nahi chalegi. Type kar lo."], ["Listening…", "सुन रहे हैं…", "Sun rahe hain…"], ["Could not recognise speech. Try typing instead.", "बात समझ नहीं आई। लिखकर कोशिश करें।", "Samajh nahi aaya. Type kar ke dekho."], ["Could not start microphone. Try typing instead.", "माइक्रोफ़ोन नहीं खुला। लिखकर कोशिश करें।", "Mic nahi khula. Type kar lo."], ["Chai Pe Charcha", "चाय पे चर्चा", "Chai Pe Charcha"], ["Next tip", "अगली सलाह", "Agla jugaad"], ["Deletion scheduled. You have 12 seconds to undo.", "हटाने से पहले 12 सेकंड हैं। वापस ले सकते हैं।", "12 second mein delete hoga. Undo kar lo!"], ["Undo", "वापस लें", "Wapas lo"], ["Deletion cancelled. Please try again.", "हटाना रद्द हुआ। फिर कोशिश करें।", "Delete cancel hua. Phir try karo."]])words.set(row[0],row)
 const languages=['en-IN','hi','hi-Latn']
 let locale=2
 try{const saved=languages.indexOf(localStorage.getItem('gullak-language'));if(saved>=0)locale=saved}catch{}
@@ -633,7 +637,10 @@ if (path === '/home') {
     '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
   welcome()
   mascotAction()
+  const shortcut=document.createElement('a')
+  shortcut.href='#personal?quick=1';shortcut.className='quick-link';shortcut.textContent='＋ Quick expense entry';root.append(shortcut)
   palPicker(root)
+  chaiCharcha(root)
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -806,7 +813,7 @@ function cachedForm(payload){
   const data=group?(cached||{groups:[],members:[],team:''}):{team:''}
   team=data.team
   render({...data,rows:[]})
-  root.querySelectorAll('.insights,.planner,.history,.ledger section,.expense,.toli-summary,.toli .extras,.group-actions,#invite,.bill-book,.balances').forEach(el=>el.remove())
+  root.querySelectorAll('.insights,.planner,.history,.ledger section,.expense,.toli-summary,.toli .extras,.charcha,.group-actions,#invite,.bill-book,.balances').forEach(el=>el.remove())
   if(group&&team)root.querySelector('.toli-layout')?.remove()
   if(group&&!team&&!data.groups.length)root.querySelector('.directory').textContent='Open your groups online first.'
   if(!group)root.querySelector('article')?.remove()
@@ -819,6 +826,7 @@ function cachedForm(payload){
 }
 async function update(values = {},month) {
   if(loading)return
+  if(values.action&&values.action!=='delete')cancelDelete()
   loading=true
   root.inert=true
   const payload={code:team,space:group?'groups':'personal',...values,account:current.id}
@@ -995,6 +1003,7 @@ function showGroups({groups,members,rows,events=[],allocations={},names={}}){
       sum>0?(extra?extra+' × '+money(Math.ceil(sum/count))+' + '+(count-extra)+' × '+money(Math.floor(sum/count)):money(sum/count)+' each')+' · '+count+' members':'Split equally among '+count+' members'
   }
   setupGroup(people,me,events,net,form,preview)
+  quickEntry(form)
   preview()
   function filter(){
     const query=get('find-bill').value.trim().toLowerCase(),cat=get('category-filter').value
@@ -1043,6 +1052,8 @@ function render(data,month) {
       (r.mine?'<div><button data-delete="'+r.id+'">Delete</button></div>':'')+'</article>').join(''):'<article><span lang="hi">अभी तो खाता खाली है!</span> Add your first expense above.</article>')
   planner(rows,plan,month||today.slice(0,7),income)
   loanBook(data.loans||[])
+  quickEntry(root.querySelector('.ledger form'))
+  chaiCharcha(root,rows)
 }
 
 root.addEventListener('submit', event=>{
@@ -1056,8 +1067,8 @@ root.addEventListener('submit', event=>{
 })
 root.addEventListener('click', async event=>{
   const action = event.target.closest('button')?.dataset
-  if (action?.team !== undefined) update({code:action.team})
-  if (action?.delete && await ask(translate('Delete this expense?'))) update({action:'delete',id:Number(action.delete)})
+  if (action?.team !== undefined) {cancelDelete();update({code:action.team})}
+  if (action?.delete && !pendingDelete && await ask(translate('Delete this expense?'))) stageDelete(Number(action.delete))
 })
 
 // Preferences, greetings and the clay bank
@@ -1065,8 +1076,9 @@ function setupPlus(){
   const theme=document.createElement('select')
   theme.id='theme'
   theme.setAttribute('aria-label','Theme')
-  theme.innerHTML='<option value="chai">☀ Chai</option><option value="rose">✿ Jaipur</option><option value="sea">≈ Goa</option><option value="night">☾ Raat ki shift</option>'
+  theme.innerHTML='<option value="chai">☀ Chai</option><option value="rose">✿ Jaipur</option><option value="sea">≈ Goa</option><option value="truck">✺ Truck Art</option><option value="bahi">▤ Bahi Khata</option><option value="night">☾ Raat ki shift</option>'
   picker.after(theme)
+  localize(theme)
   try{theme.value=localStorage.getItem('gullak-theme')||'chai'}catch{}
   theme.onchange=()=>{
     document.body.dataset.theme=theme.value
@@ -3693,7 +3705,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=5',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=6',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -3901,11 +3913,142 @@ function analytics(box,expenses,income,chosen){
   <button>Save income</button></form></details>
   <div class="credits">${credits.map(r=>`<article class="line"><b data-original>${escapeText(r.title)}</b><span>${escapeText(r.day)}</span><b>+${money(r.amount)}</b><button data-credit="${Number(r.id)}">Delete</button></article>`).join('')}</div>`
   panel.querySelectorAll('[data-credit]').forEach(b=>b.onclick=async()=>{
-    if(await ask(translate('Delete this income?')))update({action:'delete',id:Number(b.dataset.credit)},period)
+    if(!pendingDelete&&await ask(translate('Delete this income?')))stageDelete(Number(b.dataset.credit),period)
   })
   panel.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
     chosen.value=b.dataset.period
     chosen.dispatchEvent(new Event('change',{bubbles:true}))
   })
   return panel
+}
+
+// Offline-capable quick entry. Parsing fills the existing form; saving remains explicit.
+function parseExpense(text, today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})){
+  const s=text.normalize('NFKC').replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x966)).trim()
+  const lower=s.toLowerCase()
+  const tokens=[...s.matchAll(/(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?/g)]
+  const marked=tokens.filter(m=>/₹\s*$|(?:\b(?:rs\.?|inr|rupees?|rupaye|rupay|रुपये|रुपए|रुपया))\s*$/i.test(s.slice(0,m.index))||/^\s*(?:₹|rs\b|inr\b|rupees?\b|rupaye\b|rupay\b|रुपये|रुपए|रुपया)/i.test(s.slice(m.index+m[0].length)))
+  let chosen=marked.length===1?marked[0]:tokens.length===1?tokens[0]:null
+  let amount=chosen?Number(chosen[0].replace(/,/g,'')):null
+  const wordValues={ten:10,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,das:10,bees:20,tees:30,chalis:40,pachaas:50,pachas:50,saath:60,sattar:70,assi:80,nabbe:90,sau:100,'दस':10,'बीस':20,'तीस':30,'चालीस':40,'पचास':50,'साठ':60,'सत्तर':70,'अस्सी':80,'नब्बे':90,'सौ':100}
+  if(!tokens.length){
+    const m=lower.match(/(?:^|\s)([^\s]+)\s+(?:rupees?|rupaye|rupay|रुपये|रुपए|रुपया)(?:\s|$)/i)
+    if(m&&Object.hasOwn(wordValues,m[1])&&!/(?:\bhundred\b|\bthousand\b|\blakh\b|\bsau\b|हज़ार|हजार|लाख)/i.test(lower.replace(m[1],'')))amount=wordValues[m[1]]
+  }
+  if(amount!==null&&(!Number.isFinite(amount)||amount<=0||amount>1e9))amount=null
+  const rules=[
+    ['Metro',/\b(metro|train|rail|bus)\b|मेट्रो|ट्रेन|रेल|बस/i],
+    ['Cab',/\b(cab|taxi|uber|ola|auto|rickshaw)\b|टैक्सी|ऑटो|रिक्शा|कैब/i],
+    ['Food',/\b(chai|tea|coffee|food|lunch|dinner|breakfast|samosa|pizza|meal|snack|dhaba|biryani|khana)\b|चाय|खाना|समोसा|नाश्ता|बिरयानी|कॉफी/i],
+    ['Shopping',/\b(shopping|clothes|shirt|shoes|grocery|groceries|kapde)\b|कपड़े|किराना|खरीदारी/i],
+    ['Entertainment',/\b(movie|cinema|concert|game|film)\b|फिल्म|सिनेमा|मूवी/i],
+    ['Bills',/\b(rent|recharge|electricity|bill|water|wifi|internet)\b|किराया|बिजली|रिचार्ज|बिल/i]
+  ]
+  const category=rules.find(([,pattern])=>pattern.test(lower))?.[0]||'Other'
+  const day=new Date(today+'T12:00:00Z')
+  if(/\b(day before yesterday|parso|parson)\b|परसों/.test(lower))day.setUTCDate(day.getUTCDate()-2)
+  else if(/\b(yesterday|kal)\b|कल/.test(lower))day.setUTCDate(day.getUTCDate()-1)
+  let title=s
+  if(chosen)title=title.slice(0,chosen.index)+' '+title.slice(chosen.index+chosen[0].length)
+  else if(amount!==null)title=title.replace(/[^\s]+\s+(?=rupees?|rupaye|rupay|रुपये|रुपए|रुपया)/i,'')
+  title=title.replace(/₹|\b(?:rs\.?|inr|rupees?|rupaye|rupay|spent|paid|spend|on|for|yesterday|today|kal|aaj|mein|me|kharch|kharcha|kiye|kiya|diye|parso|parson)\b|रुपये|रुपए|रुपया|खर्च किए|खर्च किया|खर्च|आज|कल|परसों|में|दिए/gi,' ').replace(/[,.!?]+$/,'').replace(/\s+/g,' ').trim()
+  if(!title)title=s
+  return {amount,category,day:day.toISOString().slice(0,10),title:(title[0]?.toUpperCase()+title.slice(1)).slice(0,70)}
+}
+function quickEntry(form){
+  if(!form||form.querySelector('.quick-entry'))return
+  const box=document.createElement('fieldset')
+  box.className='quick-entry'
+  box.innerHTML='<legend>Quick expense entry</legend><label>Say or type your expense<textarea rows="2" maxlength="240" placeholder="Kal metro mein 60 rupaye kharch kiye"></textarea></label><div class="quick-buttons"><select aria-label="Voice language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mixed">Hinglish</option></select><button type="button" class="mic">🎙 <span>Speak</span></button><button type="button" class="parse">Fill details →</button></div><p class="voice-note">Your browser may use an online speech service.</p><p role="status"></p>'
+  const heading=form.querySelector('h3')
+  ;(heading.parentElement.matches('.line')?heading.parentElement:heading).after(box)
+  const text=box.querySelector('textarea'),lang=box.querySelector('select'),status=box.querySelector('[role=status]'),mic=box.querySelector('.mic')
+  lang.value=locale===1?'hi-IN':locale===2?'mixed':'en-IN'
+  const masked=()=>document.body.classList.contains('masked')
+  const fill=()=>{
+    if(masked())return
+    if(!text.value.trim()){status.textContent='Type or say an expense first.';return}
+    const draft=parseExpense(text.value)
+    form.elements.title.value=draft.title
+    form.elements.category.value=draft.category
+    form.elements.day.value=draft.day
+    form.elements.day.dispatchEvent(new Event('change',{bubbles:true}))
+    form.elements.amount.value=draft.amount??''
+    form.querySelectorAll('.calendar-field').forEach(b=>b.refreshLabel?.())
+    form.oninput?.()
+    dirty=true
+    status.textContent=draft.amount===null?'Enter or check the amount manually.':'Review the details below, then save.'
+    form.elements.amount.focus()
+  }
+  box.querySelector('.parse').onclick=fill
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+  let recognition=null
+  mic.onclick=()=>{
+    if(masked())return
+    if(!Speech){status.textContent='Voice entry is unavailable here. You can still type your expense.';text.focus();return}
+    if(recognition){recognition.stop();return}
+    const rec=new Speech()
+    recognition=rec;rec.lang=lang.value==='mixed'?'hi-IN':lang.value;rec.interimResults=false;rec.maxAlternatives=1
+    rec.onstart=()=>{mic.querySelector('span').textContent='Stop';status.textContent='Listening…'}
+    rec.onresult=e=>{if(!box.isConnected||masked())return;text.value=e.results[0][0].transcript;fill()}
+    rec.onerror=()=>{if(box.isConnected)status.textContent='Could not recognise speech. Try typing instead.'}
+    rec.onend=()=>{recognition=null;mic.querySelector('span').textContent='Speak'}
+    try{rec.start()}catch{recognition=null;status.textContent='Could not start microphone. Try typing instead.'}
+  }
+  // Microphone activation is always a deliberate tap.
+  if(!Speech)mic.title='Voice entry is unavailable here. You can still type your expense.'
+  if(!group&&new URLSearchParams(location.hash.split('?')[1]).has('quick')){
+    history.replaceState(null,'',base+'#personal')
+    setTimeout(()=>{if(box.isConnected&&!masked()){box.scrollIntoView?.({block:'center'});text.focus()}},150)
+  }
+}
+function chaiCharcha(target,rows=[]){
+  const tips=[
+    ['Looks like transport is your biggest category this month. Compare your usual journeys.','इस महीने सफ़र में सबसे ज़्यादा खर्च हुआ। अपने रोज़ के रास्तों का हिसाब देखें।','Iss mahine safar sabse bhaari. Roz ke routes ka hisaab dekho!'],
+    ['Food is your biggest category this month. Try planning a few meals ahead.','इस महीने खाने पर सबसे अधिक खर्च हुआ। कुछ खाने पहले से तय करें।','Khaane ka kharcha top pe! Thodi meal planning kar lo.'],
+    ['Shopping is your biggest category this month. Try a day to think before optional purchases.','खरीदारी सबसे बड़ा खर्च है। गैर-ज़रूरी खरीद से पहले एक दिन सोचें।','Shopping top pe hai. Zaroorat nahi toh ek din soch lo.'],
+    ['Review your recurring bills once a month.','महीने में एक बार नियमित बिलों का हिसाब देखें।','Mahine mein ek baar regular bills ka hisaab dekho.'],
+    ['Write down small expenses too. They add up.','छोटे खर्च भी लिखें। धीरे-धीरे जुड़ जाते हैं।','Chhutte ka bhi hisaab rakho, boss!'],
+    ['Set a small, realistic savings goal for something you want.','अपनी पसंद की चीज़ के लिए छोटी, आसान बचत का लक्ष्य रखें।','Apne sapne ke liye chhota sa saving goal banao.'],
+    ['Check your spending against your own budget before the month ends.','महीना ख़त्म होने से पहले बजट और खर्च मिलाएँ।','Mahina khatam hone se pehle budget ka hisaab dekh lo.']
+  ]
+  const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})
+  const sums={}
+  for(const r of rows)if(r.day.startsWith(day.slice(0,7)))sums[r.category]=(sums[r.category]||0)+r.amount
+  const top=Object.keys(sums).sort((a,b)=>sums[b]-sums[a])[0]
+  const active=top==='Metro'||top==='Cab'?0:top==='Food'?1:top==='Shopping'?2:3+Number(day.slice(-2))%4
+  const card=document.createElement('section')
+  card.className='charcha'
+  card.innerHTML='<div class="chai-icon" aria-hidden="true">☕</div><div><h3>Chai Pe Charcha</h3><p></p><button type="button">Next tip</button></div>'
+  const p=card.querySelector('p')
+  let index=active
+  for(const line of tips)words.set(line[0],line)
+  p.textContent=tips[index][0]
+  card.querySelector('button').onclick=()=>{index=index<3?3:3+(index-2)%4;p.textContent=tips[index][0]}
+  target.append(card)
+}
+// Hold the server-side delete until the undo window closes. Never recreate a
+// group bill: restoring through a fresh add would change its identity/shares.
+let pendingDelete=null
+function cancelDelete(){
+  if(!pendingDelete)return
+  const {timer,box}=pendingDelete;clearTimeout(timer);box.remove();pendingDelete=null
+}
+function stageDelete(id,month){
+  if(pendingDelete)return
+  if(!navigator.onLine){tell('Reconnect to make this change.');return}
+  if(loading||dirty){tell('Save or reload unsaved changes before deleting.');return}
+  const box=document.createElement('aside')
+  box.className='undo-toast'
+  box.innerHTML='<span role="status">Deletion scheduled. You have 12 seconds to undo.</span><button type="button">Undo</button>'
+  const code=team,account=current.id
+  document.body.append(box)
+  box.querySelector('button').onclick=cancelDelete
+  const timer=setTimeout(()=>{
+    cancelDelete()
+    if(!document.getElementById('outbox')||team!==code||current.id!==account)return
+    if(!navigator.onLine||loading||dirty){tell('Deletion cancelled. Please try again.');return}
+    update({action:'delete',id,code},month)
+  },12000)
+  pendingDelete={box,timer}
 }
