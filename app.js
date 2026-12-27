@@ -100,6 +100,7 @@ function guardSession(session){
   return true
 }
 function login(){
+  mountScreen('login')
   const $ = id=>document.getElementById(id)
   const status = root.querySelector('[role=status]')
   let mobile = false, phone = ''
@@ -207,7 +208,13 @@ async function start(){
   profileLink.id='profile-link'
   document.querySelector('nav').insertBefore(profileLink,document.querySelector('#logout'))
   refreshBadge()
-  if(path==='/profile'){showProfile();return}
+  if(path==='/profile'){
+    showProfile();mountScreen('profile')
+    markViews({':scope>a':'none','.identity-card':'security','#profile-form':'edit'})
+    deck.configure('profile',[['edit','Edit profile'],['security','Account & passkey']],'edit','All spaces','#home')
+    return
+  }
+  if(group||path==='/personal')mountScreen(group?'groups':'personal')
   renderPage()
 }
 const group = path === '/groups'
@@ -273,7 +280,7 @@ let paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||fals
 try{paused=paused||localStorage.getItem('gullak-motion')==='off'}catch{}
 function setMotion(){
   document.body.classList.toggle('still',paused)
-  motion.textContent=path==='/home'?(paused?'Play animations':'Pause animations'):paused?'▶':'Ⅱ'
+  motion.textContent=paused?'Play animations':'Pause animations'
   motion.title=translate(paused?'Play animations':'Pause animations')
   motion.setAttribute('aria-label',motion.title)
 }
@@ -580,6 +587,7 @@ picker.onchange=()=>{
   locale=picker.selectedIndex
   try{localStorage.setItem('gullak-language',languages[locale])}catch{}
   applyLocale()
+  deck?.refresh()
   root.querySelectorAll('.calendar-field').forEach(b=>b.refreshLabel())
   document.querySelector('#find-bill')?.oninput?.()
   document.querySelector('#bill-form')?.oninput?.()
@@ -625,6 +633,224 @@ document.addEventListener('click',event=>{
   document.body.append(burst)
   setTimeout(()=>burst.remove(),600)
 },true)
+// The shell stays put. Only the selected section participates in layout.
+const screenLabels=[
+ ['Total spending','कुल खर्च','Kul kharcha'],['Section','अनुभाग','Hissa'],['Previous','पिछला','Peechhe'],['Next','अगला','Aage'],
+ ['Page','पन्ना','Panna'],['Overview','एक नज़र','Ek nazar'],['Expenses','खर्चे','Kharche'],
+ ['Add expense','खर्च जोड़ें','Kharcha jodo'],['Budget & reports','बजट और रिपोर्ट','Budget aur report'],
+ ['Account & passkey','खाता और पासकी','Account aur passkey'],['Activity','हलचल','Halchal'],
+ ['Balances','बाकी हिसाब','Baaki hisaab'],['Bills list','बिल सूची','Bill ki list'],
+ ['Join a group','टोली से जुड़ें','Toli join karo'],['Split bill','बिल बाँटें','Bill baanto'],
+ ['Review bill','बिल जाँचें','Bill dekho'],['Entry','विवरण','Details'],['Split','बँटवारा','Bantwaara'],
+ ['Show amounts to use this section.','यह हिस्सा देखने के लिए रकम दिखाएँ।','Iske liye rakam dikhao.'],
+ ['Edit profile','प्रोफ़ाइल बदलें','Profile badlo'],['Income','आय','Kamaai'],['Change file','फ़ाइल बदलें','File badlo'],
+ ['Earlier columns','पिछले कॉलम','Pichhle column'],['Later columns','अगले कॉलम','Agle column'],
+ ['All spaces','मुख्य पन्ना','Wapas home'],['All groups','सभी टोलियाँ','Saari toliyaan'],['Back','वापस','Wapas']
+]
+for(const line of screenLabels)if(!words.has(line[0]))words.set(line[0],line)
+const launchQuick=path==='/personal'&&new URLSearchParams(location.hash.split('?')[1]).has('quick')
+let deck
+function mountScreen(mode){
+  if(deck)return
+  document.body.classList.add('desk')
+  homeHeader()
+  const frame=document.createElement('div')
+  frame.id='desk';frame.dataset.mode=mode
+  frame.innerHTML=`<div class="switchboard"><div class="rail"></div><select aria-label="Section"></select></div>
+    <div class="sheet"><div class="window"></div>
+    <div class="turn" hidden><button type="button" aria-label="Previous">←</button>
+      <label><span>Page</span> <input aria-label="Page" type="number" min="1" value="1"> / <b>1</b></label>
+      <button type="button" aria-label="Next">→</button></div></div>`
+  root.before(frame)
+  const get=s=>frame.querySelector(s)
+  const pane=get('.window'),rail=get('.rail'),select=get('.switchboard select'),pager=get('.turn')
+  pane.append(root)
+  const veil=document.createElement('button')
+  veil.className='veil';veil.textContent='Show amounts to use this section.'
+  veil.onclick=()=>document.getElementById('privacy').click()
+  pane.after(veil)
+  const prev=pager.firstElementChild,next=pager.lastElementChild,number=get('.turn input')
+  let page=0,stops=[0],height=0,scope='',tab='',ticket=0
+  const isCode=mode==='source'
+  function surface(){return isCode?root.querySelector('pre'):pane}
+  function jump(index){
+    const view=surface()
+    if(!view)return
+    page=Math.max(0,Math.min(stops.length-1,Math.trunc(index)||0))
+    view.scrollTop=stops[page]
+    prev.disabled=!page;next.disabled=page===stops.length-1
+    number.value=page+1;number.max=stops.length;get('.turn b').textContent=stops.length
+    if(!isCode){
+      // Hide the beginning of a row that belongs on the following page.
+      const cut=next.disabled?0:Math.max(0,height-(stops[page+1]-stops[page]))
+      const panel=!pager.hidden&&!['history','totals'].includes(tab)&&mode!=='login'&&!(mode==='groups'&&tab==='overview')
+      pane.style.clipPath=panel?'inset(0 0 '+cut+'px 0 round 16px)':cut?'inset(0 0 '+cut+'px 0)':''
+    }
+  }
+  function measure(){
+    ticket=0
+    const view=surface()
+    if(!view||!view.clientHeight){pager.hidden=true;return}
+    let pos=stops[page]||0
+    pager.hidden=!isCode
+    if(!isCode&&view.scrollHeight<=view.clientHeight+1){
+      stops=[0];jump(0);return
+    }
+    pager.hidden=false
+    height=view.clientHeight
+    if(!height)return
+    const max=view.scrollHeight-height
+    stops=[0]
+    if(isCode){
+      const line=parseFloat(getComputedStyle(view).lineHeight)
+      const step=Math.max(1,Math.floor((height-12)/line))*line
+      for(let offset=step;offset<max;offset+=step)stops.push(offset)
+      if(max>0)stops.push(max)
+    }else{
+      const origin=view.getBoundingClientRect().top-view.scrollTop
+      const blocks=[]
+      for(const el of root.querySelectorAll('article,summary,label,button,input,textarea,select,h2,h3,h4,p,progress,.line,.cash>div,.analysis>div,.bars,.quick-entry,#shares,.profile-grid fieldset,.group-entry,.inviteQR,.breakdown,.toli-summary>div,#goals form,.loan,.bill,.person,.quick-buttons')){
+        const r=el.getBoundingClientRect()
+        if(r.height&&r.height<height-16)blocks.push([Math.floor(r.top-origin)-5,Math.ceil(r.bottom-origin)+5])
+      }
+      blocks.sort((a,b)=>a[0]-b[0])
+      let start=0,i=0
+      // Don't create a final page containing only a card's bottom padding.
+      const lastBlock=blocks.reduce((bottom,r)=>Math.max(bottom,r[1]),0)
+      const limit=lastBlock&&lastBlock<=max+height&&lastBlock>max+height-48?lastBlock-height:max
+      while(start<limit-1){
+        const end=start+height
+        while(i<blocks.length&&blocks[i][1]<=end)i++
+        let at=end
+        for(let j=i;j<blocks.length&&blocks[j][0]<end;j++){
+          if(blocks[j][0]>start+10&&blocks[j][1]>end){at=blocks[j][0];break}
+        }
+        stops.push(at);start=at
+      }
+      // Leave enough trailing room to align the final entry with the page edge.
+      pane.style.setProperty('--tail',Math.max(0,start-max)+'px')
+    }
+    const dest=stops.findLastIndex(n=>n<=pos+1)
+    jump(dest)
+  }
+  function refresh(reset=false){
+    if(reset){page=0;stops=[0];if(surface())surface().scrollTop=0}
+    if(!window.requestAnimationFrame||ticket)return
+    ticket=requestAnimationFrame(()=>{pane.style.setProperty('--tail','0px');measure()})
+  }
+  function reveal(el){
+    if(isCode||!el?.getClientRects().length)return
+    const y=el.getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop
+    jump(stops.findLastIndex(n=>n<=y+1))
+  }
+  prev.onclick=()=>jump(page-1);next.onclick=()=>jump(page+1)
+  number.onchange=()=>jump(Number(number.value)-1)
+  number.onkeydown=e=>{if(e.key==='Enter')number.blur()}
+  root.addEventListener('focusin',e=>reveal(e.target))
+  // Make tabbing through a long form follow the same page boundaries as the buttons.
+  pane.addEventListener('scroll',()=>{
+    if(!isCode&&Math.abs(pane.scrollTop-stops[page])>1&&!ticket)jump(page)
+  })
+  root.addEventListener('invalid',e=>{if(e.target.closest('#bill-form'))billStep(e.target.closest('.participants,#shares')||e.target.validity.customError?1:0);refresh();setTimeout(()=>reveal(e.target),35)},true)
+  document.addEventListener('keydown',e=>{
+    if(document.querySelector('dialog[open]')||pager.hidden||e.target.matches('input,textarea,select'))return
+    if(['PageDown','PageUp'].includes(e.key)){e.preventDefault();jump(page+(e.key==='PageDown'?1:-1))}
+  })
+  const schedule=()=>refresh()
+  if(window.ResizeObserver){
+    const observer=new ResizeObserver(schedule)
+    observer.observe(root);observer.observe(frame)
+    new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.attributeName==='open'))refresh()}).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})
+    window.addEventListener('resize',schedule)
+    document.fonts?.ready.then(schedule)
+  }
+  function choose(id){
+    tab=id;frame.dataset.tab=id
+    select.value=id
+    rail.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)))
+    root.querySelectorAll('[data-views]').forEach(el=>el.classList.toggle('offpage',!el.dataset.views.split(' ').includes(id)))
+    const bill=root.querySelector('#bill-form'),invite=root.querySelector('#invite-box')
+    if(bill)bill.hidden=id!=='add'
+    if(invite)invite.hidden=id!=='invite'
+    root.querySelector('#invite')?.setAttribute('aria-expanded',String(id==='invite'))
+    if(root.querySelector('#new-bill'))root.querySelector('#new-bill').setAttribute('aria-expanded',String(id==='add'))
+    const masked=document.body.classList.contains('masked')
+    frame.classList.toggle('private-view',masked&&['add','income','budget','goals','loans','repay','tip'].includes(id))
+    refresh(true)
+  }
+  function configure(key,items,initial,backLabel,backTarget){
+    rail.replaceChildren();select.replaceChildren()
+    const old=get('.switchboard>.desk-back')
+    old?.remove()
+    if(backLabel){
+      const back=document.createElement('a')
+      back.className='desk-back';back.href=backTarget||'#groups'
+      back.innerHTML='<span aria-hidden="true">←</span> <span>'+backLabel+'</span>'
+      if(!backTarget)back.onclick=e=>{e.preventDefault();cancelDelete();update({code:''})}
+      get('.switchboard').prepend(back)
+    }
+    for(const [id,name] of items){
+      const b=document.createElement('button')
+      b.type='button';b.dataset.tab=id;b.textContent=name
+      b.onclick=()=>choose(id)
+      rail.append(b);select.add(new Option(name,id))
+    }
+    select.onchange=()=>choose(select.value)
+    get('.switchboard').classList.toggle('single',items.length<=1)
+    const nextTab=scope===key&&items.some(([id])=>id===tab)?tab:initial
+    scope=key;choose(nextTab)
+  }
+  deck={configure,choose,refresh,reveal,get active(){return tab}}
+  if(mode==='login'||isCode)get('.switchboard').hidden=true
+  if(mode==='login')refresh()
+}
+function markViews(map){
+  for(const [selector,views] of Object.entries(map))
+    root.querySelectorAll(selector).forEach(el=>el.dataset.views=views)
+}
+function arrangeSpending(offline=false){
+  mountScreen(group?'groups':'personal')
+  const q=s=>root.querySelector(s)
+  if(!group){
+    markViews({
+      ':scope>a:first-child,:scope>h2':'none',
+      '.insights:not(.loans)':'overview income', '.analysis,.insights:not(.loans) .cash':'overview',
+      '.insights:not(.loans) .earn,.credits':'income',
+      '.planner':'budget goals','.planner>section:first-child':'budget','.planner>section:last-child':'goals',
+      '.loans':'loans','.ledger':'add totals','.ledger>section':'totals','.ledger>form':'add',
+      '.history,:scope>article':'history','.charcha':'tip'
+    })
+    const entries=[['overview','Monthly overview'],['add','Add expense'],['history','Expense history'],['income','Income'],['budget','Budget & reports'],['goals','Savings goals'],['loans','Lending & borrowing'],['totals','Total spending'],['tip','Chai Pe Charcha']]
+    deck.configure('personal',offline?[entries[1]]:entries,offline||launchQuick?'add':'overview','All spaces','#home')
+    return
+  }
+  if(!team){
+    const invite=q('[name=code]')?.value
+    markViews({':scope>a:first-child,.toli-title':'none','.directory':'groups','.group-actions':'create join','[data-action=create]':'create','[data-action=join]':'join'})
+    const entries=[['groups','Your groups'],['create','New group'],['join','Join a group']]
+    deck.configure('directory',offline?[entries[0]]:entries,invite?'join':'groups','All spaces','#home')
+    if(invite)deck.choose('join')
+    return
+  }
+  markViews({'.top-tools':'none','.toli-title,.toli-summary':'overview','.toli-layout':'bills members','.bill-book':'bills','.balances':'members','.extras':'repay activity','.extras>section:first-child':'repay','.extras>section:last-child':'activity'})
+  const items=[['overview','Overview'],['add','＋ Add bill'],['bills','Group bills'],['members','Balances'],['repay','Repayments'],['activity','Group activity'],['invite','Invite']]
+  const button=q('#new-bill')
+  button.onclick=()=>deck.choose('add')
+  q('#cancel-bill').onclick=()=>{if(offline)update({code:''});else deck.choose('overview')}
+  if(q('#invite'))q('#invite').onclick=()=>deck.choose('invite')
+  const refresh=q('.top-tools button:last-child')
+  if(refresh)q('.toli-title .tools').append(refresh)
+  deck.configure('team-'+team,offline?[items[1]]:items,offline?'add':'overview','All groups')
+  billStep(0)
+}
+function billStep(n){
+  const form=root.querySelector('#bill-form')
+  if(!form)return
+  form.dataset.step=n
+  form.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stage===n)))
+  deck?.refresh(true)
+}
+
 setupPlus()
 setupApp()
 start().catch(error=>{login();root.querySelector('[role=status]').textContent=error.message})
@@ -637,20 +863,22 @@ function homeHeader(){
   nav.id='home-options'
   menu.setAttribute('aria-controls',nav.id)
   const profile=nav.querySelector('#profile-link')
-  header.insertBefore(profile,nav)
+  if(profile)header.insertBefore(profile,nav)
   header.insertBefore(menu,nav)
-  nav.prepend(document.getElementById('outbox'))
+  const outboxEl=document.getElementById('outbox')
+  if(outboxEl)nav.prepend(outboxEl)
   nav.append(motion)
   const layout=()=>{
     const narrow=window.innerWidth<880
     if(narrow&&picker.parentNode!==nav)nav.prepend(picker,theme)
-    if(!narrow&&picker.parentNode!==header)profile.before(picker,theme)
+    if(!narrow&&picker.parentNode!==header)(profile||menu).before(picker,theme)
   }
   function toggle(open){
     menu.setAttribute('aria-expanded',String(open))
     nav.hidden=!open
   }
   menu.onclick=()=>toggle(nav.hidden)
+  nav.addEventListener('click',e=>{if(e.target.closest('button,a'))toggle(false)})
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!nav.hidden){toggle(false);menu.focus()}
   })
@@ -699,6 +927,7 @@ if (path === '/home') {
 
 }
 function sourcePage(signedIn){
+  mountScreen('source')
   const files=[
     ['index.html','HTML','<>','#ff996a'],['style.css','CSS','#','#81ceff'],
     ['app.js','JavaScript','JS','#ffd35b'],['jaipur.svg','SVG','◇','#e7aaff'],
@@ -721,6 +950,17 @@ function sourcePage(signedIn){
     </div>`
   const get=s=>root.querySelector(s)
   const pre=get('pre'), copy=get('#copy'), wrap=get('#wrap'), download=get('[download]')
+  const fileMenu=document.createElement('select')
+  fileMenu.setAttribute('aria-label','Change file')
+  files.forEach(([name],i)=>fileMenu.add(new Option(name,i)))
+  fileMenu.onchange=()=>openFile(fileMenu.selectedIndex)
+  get('.files').before(fileMenu)
+  const pan=document.createElement('div')
+  pan.className='pan'
+  pan.innerHTML='<button aria-label="Earlier columns">←</button><button aria-label="Later columns">→</button>'
+  pan.firstChild.onclick=()=>pre.scrollLeft-=Math.max(60,pre.clientWidth-95)
+  pan.lastChild.onclick=()=>pre.scrollLeft+=Math.max(60,pre.clientWidth-95)
+  get('.code-foot').prepend(pan)
   let source='',version=0
   const tokens=/(<!--.*?-->|\/\*.*?\*\/|\/\/.*$)|("[^"]*"|'[^']*'|`[^`]*`)|(\b(?:function|let|const|return|if|else|await|async|try|catch|true|false|new|for|of)\b|<\/?[\w-]+|#[\da-f]{3,8}\b)|(\b\d+(?:\.\d+)?(?:px|rem|em|vh)?\b)/gi
   function highlight(line){
@@ -734,6 +974,7 @@ function sourcePage(signedIn){
   }
   async function openFile(index){
     const request=++version
+    fileMenu.selectedIndex=index
     const [file,language]=files[index]
     Array.from(get('.files').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
     copy.disabled=true
@@ -751,7 +992,7 @@ function sourcePage(signedIn){
       source=code
       const lines=code.replace(/\r?\n$/,'').split(/\r?\n/)
       pre.innerHTML=lines.map(line=>'<span class="rowcode">'+highlight(line)+'</span>').join('\n')
-      pre.scrollTop=pre.scrollLeft=0
+      pre.scrollTop=pre.scrollLeft=0;deck.refresh(true)
       get('strong').textContent=language+' · '+lines.length+' lines · '+(new Blob([code]).size/1024).toFixed(1)+' KB'
       copy.disabled=false
     }catch{
@@ -764,7 +1005,10 @@ function sourcePage(signedIn){
     b.onclick=()=>openFile(i)
     get('.files').append(b)
   })
-  wrap.onclick=()=>wrap.setAttribute('aria-pressed',String(pre.classList.toggle('wrapped')))
+  wrap.onclick=()=>{
+    wrap.setAttribute('aria-pressed',String(pre.classList.toggle('wrapped')))
+    pre.scrollLeft=0;deck.refresh(true)
+  }
   copy.onclick=async()=>{
     const request=version
     try{
@@ -869,6 +1113,7 @@ function cachedForm(payload){
   root.querySelector('.ledger')?.classList.add('solo-entry')
   if(group&&team)root.querySelector('#new-bill').click()
   calendarFields()
+  arrangeSpending(true)
   entryOnly=true
   dirty=false
   notice('Offline entry only')
@@ -900,6 +1145,7 @@ async function update(values = {},month) {
     entryOnly=false;dirty=false
     render(data,month)
     calendarFields()
+    arrangeSpending()
     notice()
   }catch(error){
     if(!data&&stored&&!error.rejected){
@@ -1172,6 +1418,15 @@ function setupGroup(people,me,events,net,form,preview){
   const all=[...people.values()].sort((a,b)=>a.id-b.id)
   form.querySelector('.fields').insertAdjacentHTML('afterend',`<fieldset class="participants"><legend>Split between</legend><div>${all.map(p=>`<label><input type="checkbox" checked value="${p.id}"><span>${memberText(p)}</span></label>`).join('')}</div><button type="button" id="pick-all">Select all</button></fieldset><label>Split method<select id="method"><option value="even">Equal shares</option><option value="exact">Exact amounts</option></select></label>
   <div class="fields" id="shares" hidden>${all.map(p=>`<label><span>${memberText(p)}</span> ₹<input type="number" inputmode="decimal" min="0" step="0.01" value="0" disabled required></label>`).join('')}</div>`)
+  const steps=document.createElement('div')
+  steps.className='bill-steps'
+  steps.innerHTML='<button type="button" data-stage="0">Entry</button><button type="button" data-stage="1">Split</button>'
+  steps.querySelectorAll('button').forEach(b=>b.onclick=()=>billStep(Number(b.dataset.stage)))
+  form.querySelector('.line').after(steps)
+  const forward=document.createElement('button')
+  forward.type='button';forward.className='to-split';forward.textContent='Split bill'
+  forward.onclick=()=>{if([...form.querySelectorAll('div.fields:not(#shares) input')].every(i=>i.reportValidity()))billStep(1)}
+  form.querySelector('.fields').after(forward)
   const method=form.querySelector('#method'),fields=[...form.querySelectorAll('#shares input')]
   const picks=[...form.querySelectorAll('.participants input')]
   const included=(_,i)=>picks[i].checked
@@ -1233,11 +1488,15 @@ function planner(rows,plan={},month,income){
   <label>Saved (₹)<input type="number" name="saved" min="0" step=".01" value="0" required></label></div><button>+ Add goal</button></form></section>`
   const get=s=>box.querySelector(s)
   const chosen=get('[type=month]')
+  const reportMonth=chosen.cloneNode()
+  get('#budget').before(reportMonth)
+  reportMonth.onchange=()=>{chosen.value=reportMonth.value;chosen.onchange();chosen.nextElementSibling?.refreshLabel?.()}
   const selected=()=>rows.filter(r=>r.day.startsWith(chosen.value+'-'))
   const sum=list=>list.reduce((n,r)=>n+r.amount,0)
   let panel
   chosen.onchange=()=>{
     if(!chosen.value)chosen.value=month
+    reportMonth.value=chosen.value;reportMonth.nextElementSibling?.refreshLabel?.()
     if(panel){
       const old=panel
       const next=analytics(box,rows,income,chosen)
@@ -1245,6 +1504,8 @@ function planner(rows,plan={},month,income){
       next.querySelector('.earn').replaceWith(old.querySelector('.earn'))
       old.remove()
       panel=next
+      markViews({'.insights:not(.loans)':'overview income','.analysis,.insights:not(.loans) .cash':'overview','.insights:not(.loans) .earn,.credits':'income'})
+      if(deck?.active)deck.choose(deck.active)
     }else{
       panel=analytics(box,rows,income,chosen)
       panel.querySelector('.period-slot').append(chosen)
@@ -3754,7 +4015,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=7',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=8',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -3785,6 +4046,7 @@ function privateView(){
     toggle.setAttribute('aria-pressed',String(active))
     toggle.textContent=active?'Show amounts':'Hide amounts'
     mask(root)
+    if(deck?.active)deck.choose(deck.active)
     try{localStorage.setItem('gullak-mask',active?'on':'off')}catch{}
   }
   root.addEventListener('remask',()=>mask(root))
@@ -4006,9 +4268,10 @@ function parseExpense(text, today=new Date().toLocaleDateString('sv-SE',{timeZon
 }
 function quickEntry(form){
   if(!form||form.querySelector('.quick-entry'))return
-  const box=document.createElement('fieldset')
+  const box=document.createElement('details')
   box.className='quick-entry'
-  box.innerHTML='<legend>Quick expense entry</legend><label>Say or type your expense<textarea rows="2" maxlength="240" placeholder="Kal metro mein 60 rupaye kharch kiye"></textarea></label><div class="quick-buttons"><select aria-label="Voice language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mixed">Hinglish</option></select><button type="button" class="mic">🎙 <span>Speak</span></button><button type="button" class="parse">Fill details →</button></div><p class="voice-note">Your browser may use an online speech service.</p><p role="status"></p>'
+  box.open=(!group&&launchQuick)||innerWidth>=990&&innerHeight>=810
+  box.innerHTML='<summary>Quick expense entry</summary><label>Say or type your expense<textarea rows="2" maxlength="240" placeholder="Kal metro mein 60 rupaye kharch kiye"></textarea></label><div class="quick-buttons"><select aria-label="Voice language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mixed">Hinglish</option></select><button type="button" class="mic">🎙 <span>Speak</span></button><button type="button" class="parse">Fill details →</button></div><p class="voice-note">Your browser may use an online speech service.</p><p role="status"></p>'
   const heading=form.querySelector('h3')
   ;(heading.parentElement.matches('.line')?heading.parentElement:heading).after(box)
   const text=box.querySelector('textarea'),lang=box.querySelector('select'),status=box.querySelector('[role=status]'),mic=box.querySelector('.mic')
@@ -4027,7 +4290,10 @@ function quickEntry(form){
     form.oninput?.()
     dirty=true
     status.textContent=draft.amount===null?'Enter or check the amount manually.':'Review the details below, then save.'
-    form.elements.amount.focus()
+    if(draft.amount!==null)box.open=false
+    deck?.refresh()
+    form.elements.amount.focus({preventScroll:true})
+    if(window.requestAnimationFrame)requestAnimationFrame(()=>deck?.reveal(form.elements.amount))
   }
   box.querySelector('.parse').onclick=fill
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -4048,7 +4314,7 @@ function quickEntry(form){
   if(!Speech)mic.title='Voice entry is unavailable here. You can still type your expense.'
   if(!group&&new URLSearchParams(location.hash.split('?')[1]).has('quick')){
     history.replaceState(null,'',base+'#personal')
-    setTimeout(()=>{if(box.isConnected&&!masked()){box.scrollIntoView?.({block:'center'});text.focus()}},150)
+    setTimeout(()=>{if(box.isConnected&&!masked()){text.focus({preventScroll:true});deck?.reveal(text)}},150)
   }
 }
 function chaiCharcha(target,rows=[]){
