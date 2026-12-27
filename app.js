@@ -185,7 +185,7 @@ async function start(){
   const {data:{session}}=await during("बस, गुल्लक खुलने वाली है…",()=>client.auth.getSession())
   if(path==='/logout'){
     const {error}=await during("Signing out…",()=>client.auth.signOut({scope:'local'}))
-    if(error){alert(error.message);return}
+    if(error){tell(error.message);return}
     location.replace(base);return
   }
   if(session&&!guardSession(session))return
@@ -230,6 +230,7 @@ function showProfile(){
   '<fieldset><legend>Choose your avatar</legend>'+icons.map((icon,i)=>'<label><input type="radio" name="icon" aria-label="'+['Coin','Kite','Chai','Lotus','Peacock','Mango'][i]+'" value="'+icon+'"><span aria-hidden="true">'+icon+'</span></label>').join('')+'</fieldset>'+
   '<p>Group members can see your display name. Your avatar stays private.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
   setupPasskey(root.querySelector('#enroll'),root.querySelector('#key-result'),true)
+  palPicker(root.querySelector('.identity-card'))
   const form=root.querySelector('#profile-form')
   const status=form.querySelector('[role=status]')
   const button=form.querySelector('button')
@@ -632,6 +633,7 @@ if (path === '/home') {
     '<section><small><span lang="hi">अपनी टोली</span> · SHARED</small><h3>Group spending</h3><p><span class="bol" lang="hi">बिल एक, हिस्से अनेक!</span> Join with a code, split bills and check balances.</p><a class="button" href="#groups">Open groups <span>→</span></a></section></div>'
   welcome()
   mascotAction()
+  palPicker(root)
 } else if (path === '/source') {
   sourcePage()
 } else if (group || path === '/personal') {
@@ -746,7 +748,7 @@ function notice(message=''){
         reason.textContent=' · '+p.issue
         const discard=document.createElement('button')
         discard.textContent='Discard'
-        discard.onclick=()=>{if(confirm(translate('Discard pending entry?'))){localStorage.removeItem(outbox()+p.request);notice()}}
+        discard.onclick=async()=>{if(await ask(translate('Discard pending entry?'),'Discard')){localStorage.removeItem(outbox()+p.request);notice()}}
         item.append(reason,discard)
       }
       area.append(item)
@@ -755,7 +757,7 @@ function notice(message=''){
   if(entryOnly||dirty&&message){
     const refresh=document.createElement('button')
     refresh.textContent='Reload ledger'
-    refresh.onclick=()=>{if(!dirty||confirm(translate('Discard unsaved changes?')))location.reload()}
+    refresh.onclick=async()=>{if(!dirty||await ask(translate('Discard unsaved changes?'),'Discard changes'))location.reload()}
     area.append(refresh)
   }
 }
@@ -852,11 +854,11 @@ async function update(values = {},month) {
       dirty=false
       notice('Saved on this device')
     }else if(!data&&!payload.action&&!error.rejected){
-      try{cachedForm(payload)}catch(e){alert(translate(e.message))}
+      try{cachedForm(payload)}catch(e){tell(translate(e.message))}
     }else{
       if(stored&&error.rejected)localStorage.removeItem(outbox()+payload.request)
       if(!root.querySelector('form'))root.innerHTML=back+'<p>Could not load expenses. Refresh to retry.</p>'
-      alert(translate(error.message))
+      tell(translate(error.message))
     }
   }finally{root.inert=false;loading=false}
 }
@@ -880,7 +882,7 @@ function loanBook(loans){
     ${left(l)?`<form data-action="return"><input type="hidden" name="id" value="${escapeText(l.id)}"><label>Repayment (₹)<input name="amount" type="number" min=".01" max="${left(l)/100}" step=".01" value="${left(l)/100}" required></label><button>Record repayment</button></form>`:''}
     <button type="button" data-loan="${escapeText(l.id)}">Delete</button></details>`).join('')}`
   root.querySelector('.planner').after(book)
-  book.querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{if(confirm(translate('Delete this loan and its history?')))update({action:'removeLoan',id:b.dataset.loan})})
+  book.querySelectorAll('[data-loan]').forEach(b=>b.onclick=async()=>{if(await ask(translate('Delete this loan and its history?')))update({action:'removeLoan',id:b.dataset.loan})})
 }
 const categories = ['Food','Metro','Cab','Shopping','Entertainment','Bills','Other']
 const billIcons = ['🍽️','🚇','🚕','🛍️','🎬','🧾','🪙']
@@ -1052,10 +1054,10 @@ root.addEventListener('submit', event=>{
   if (values.amount) values.amount = Math.round(Number(values.amount)*100)
   update({...values,...event.target.splitData?.(),action:event.target.dataset.action},!group&&values.day?values.day.slice(0,7):undefined)
 })
-root.addEventListener('click', event=>{
+root.addEventListener('click', async event=>{
   const action = event.target.closest('button')?.dataset
   if (action?.team !== undefined) update({code:action.team})
-  if (action?.delete && confirm(translate('Delete this expense?'))) update({action:'delete',id:Number(action.delete)})
+  if (action?.delete && await ask(translate('Delete this expense?'))) update({action:'delete',id:Number(action.delete)})
 })
 
 // Preferences, greetings and the clay bank
@@ -1191,7 +1193,7 @@ function planner(rows,plan={},month,income){
     drawBank(box.querySelector('section h3'))
     const achieved=goals.some(g=>g.saved>=g.target)
     const over=cap>0&&spent>cap
-    mascotAction(over?'Over your budget this month.':achieved?'You hit your savings goal!':'Every coin counts!')
+    mascotAction()
     root.querySelector('#buddy-button').dataset.mood=over?'oops':achieved?'yay':'ok'
     get('#budget').elements.limit.value=cap?cap/100:''
     get('#monthStats').innerHTML='<p><span>Spent</span> <b>'+money(spent)+'</b></p>'+(cap?`<progress max="${cap}" value="${spent}"></progress><span>${spent>cap?'Over budget':'Remaining'}</span> ${money(Math.abs(cap-spent))}`:'')
@@ -1214,7 +1216,7 @@ function planner(rows,plan={},month,income){
     <label>Saved (₹)<input name="saved" type="number" required min="0" step=".01" value="${Number(g.saved)/100}"></label>
     <button>Update</button> <button type="button">Remove goal</button>`
     item.onsubmit=e=>{e.preventDefault();save({goals:goals.map((v,j)=>i===j?{...g,saved:Math.round(item.elements.saved.value*100)}:v)})}
-    item.lastElementChild.onclick=()=>{if(confirm(translate('Remove goal')+'?'))save({goals:goals.filter((_,j)=>j!==i)})}
+    item.lastElementChild.onclick=async()=>{if(await ask(translate('Remove goal')+'?'))save({goals:goals.filter((_,j)=>j!==i)})}
     get('#goals').append(item)
   })
   function report(excel){
@@ -3687,14 +3689,11 @@ function setupApp(){
       await e.prompt()
       if((await e.userChoice).outcome==='accepted')install.hidden=true
     }else{
-      const info=document.createElement('dialog')
-      info.id='install-info'
-      info.innerHTML='<h3>Install Gullak</h3><p>Android · Chrome → ⋮ → Install app / Add to Home screen</p><p>iPhone · Safari → Share → Add to Home Screen → Open as Web App</p><form method="dialog"><button>OK</button></form>'
-      document.body.append(info);info.onclose=()=>info.remove();info.showModal()
+      pop('Install Gullak','Android · Chrome → ⋮ → Install app / Add to Home screen\n\niPhone · Safari → Share → Add to Home Screen → Open as Web App')
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=4',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=5',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -3738,7 +3737,114 @@ function privateView(){
   },true)
   window.addEventListener('storage',e=>{if(e.key==='gullak-mask')set(e.newValue==='on')})
 }
-function mascotAction(message){
+const pals={
+  bindas:[
+    ['Bindaas Bhai','बिंदास भाई','Bindaas Bhai'],
+    ['Chai first. Then the maths.','पहले चाय, फिर हिसाब।','Pehle chai, phir hisaab!'],
+    ['Who paid for the samosas?','समोसों का पैसा किसने दिया?','Samose ka bill kisne bhara, boss?'],
+    ['Even a tenner gets a spot here.','दस का नोट भी चलेगा, भिड़ू!','Dus ka note bhi chalega, bhidu!'],
+    ['We went over budget. Let’s check the bills.','बजट पार हो गया। ज़रा बिल देखें?','Budget paar, boss! Bill dekhein?'],
+    ['Goal smashed! Time for a little bhangra.','लक्ष्य पूरा! चलो भांगड़ा करें!','Goal poora! Bhangra ho jaaye?']
+  ],
+  munshi:[
+    ['Munshi Ji','मुंशी जी','Munshi Ji'],
+    ['Got a receipt? Let’s log it.','रसीद लाए हैं? हिसाब लिख लें।','Raseed laaye? Hisaab likh lein.'],
+    ['Check the little expenses too.','छोटे खर्चे भी गिनिए, जनाब।','Chhote kharche bhi giniye, janaab.'],
+    ['A tidy ledger makes my day.','बही साफ़, मन साफ़।','Bahi saaf, mann saaf.'],
+    ['Over budget. Which category grew most?','बजट पार हुआ। सबसे ज़्यादा खर्च कहाँ बढ़ा?','Budget paar hua. Sabse zyada kharcha kahaan badha?'],
+    ['Goal reached. Shall we set the next one?','लक्ष्य पूरा हुआ। अगला तय करें?','Goal poora. Agla tay karein?']
+  ],
+  gudiya:[
+    ['Gudiya','गुड़िया','Gudiya'],
+    ['Big dreams start with small coins.','नन्हे सिक्के, बड़े सपने।','Chhote sikke, bade sapne!'],
+    ['What are we saving for today?','आज किस सपने के लिए बचत करें?','Aaj kis sapne ke liye bachaayein?'],
+    ['One small step still counts.','एक छोटा कदम भी काफ़ी है।','Ek chhota kadam bhi kaafi hai.'],
+    ['Over budget? Take a breath. We can adjust.','बजट पार हुआ? कोई बात नहीं, सँभाल लेंगे।','Budget paar? Koi na, sambhaal lenge.'],
+    ['You did it! Your dream just got closer.','कर दिखाया! सपना और करीब आ गया।','Kar dikhaaya! Sapna aur kareeb aa gaya.']
+  ]
+}
+for(const line of Object.values(pals).flat())words.set(line[0],line)
+for(const line of [
+ ['Choose a mascot','अपना साथी चुनें','Apna saathi chuno'],
+ ['Saved on this device','इसी डिवाइस पर सहेजा गया','Isi device par save ho gaya'],
+ ['Just checking','पक्का ना?','Pakka na?'],
+ ['Something went wrong','कुछ गड़बड़ हुई','Kuch gadbad hui'],
+ ['Got it','ठीक है','Samajh gaya'],
+ ['Cancel','रद्द करें','Rehne do'],
+ ['Discard changes','बदलाव हटाएँ','Badlaav hatao']
+])words.set(line[0],line)
+const palKey=()=>'gullak.pal.'+(current?.id||'guest')
+function chosenPal(){
+  try{
+    const id=localStorage.getItem(palKey())
+    if(Object.hasOwn(pals,id))return id
+  }catch{}
+  return 'bindas'
+}
+function dress(svg,id){
+  svg.dataset.pal=id
+  svg.querySelector('.costume')?.remove()
+  const art={
+    bindas:'<path fill="#173346" d="M36 81H76Q74 108 51 99Q39 97 36 81ZM94 81H134Q131 99 116 100Q97 103 94 81Z"/><path d="M76 85Q85 80 94 85" fill="none"/><path stroke="#8eddd8" d="M46 91L52 85M104 91L110 85"/>',
+    munshi:'<g fill="#b2e8fa55"><circle cx="57" cy="90" r="15"/><circle cx="113" cy="90" r="15"/></g><path d="M72 89Q85 79 98 89M42 88L29 82M128 88L141 82" fill="none"/><path fill="#49293a" d="M85 99Q80 91 68 101Q61 104 59 99Q60 114 85 103Q110 114 111 99Q109 104 102 101Q90 91 85 99" stroke-width="2"/>',
+    gudiya:'<g stroke="none" fill="#c34956"><ellipse cx="47" cy="102" rx="9" ry="5"/><ellipse cx="123" cy="102" rx="9" ry="5"/></g><g fill="#ff80a5" stroke-width="3"><circle cx="120" cy="46" r="10"/><circle cx="136" cy="46" r="10"/><circle cx="128" cy="36" r="10"/><circle cx="128" cy="56" r="10"/><circle cx="128" cy="46" r="7" fill="#ffdf62"/></g>'
+  }
+  svg.querySelector('.matka').insertAdjacentHTML('beforeend','<g class="costume">'+art[id]+'</g>')
+}
+function pop(title,message='',action='',choose=false){
+  const opener=document.activeElement
+  const d=document.createElement('dialog')
+  d.className='g-pop'
+  d.setAttribute('aria-labelledby','pop-title')
+  d.innerHTML='<div class="pop-band"></div><h3 id="pop-title"></h3><p id="pop-note"></p><div class="pop-options"></div><div class="pop-actions"></div>'
+  const heading=d.querySelector('h3'),note=d.querySelector('p')
+  heading.textContent=title
+  note.textContent=message
+  if(message)d.setAttribute('aria-describedby','pop-note')
+  if(!choose){drawBank(heading);dress(d.querySelector('svg'),chosenPal())}
+  const controls=d.querySelector('.pop-actions')
+  const make=(label,value,parent=controls)=>{
+    const b=document.createElement('button')
+    b.type='button';b.textContent=label
+    b.onclick=()=>{d.returnValue=value;d.close()}
+    parent.append(b)
+    return b
+  }
+  if(choose)for(const [id,lines] of Object.entries(pals)){
+    const b=make('',id,d.querySelector('.pop-options'))
+    b.setAttribute('aria-pressed',String(id===chosenPal()))
+    b.innerHTML='<span><b></b><span></span></span><strong aria-hidden="true"></strong>'
+    b.querySelector('b').textContent=lines[0][0]
+    b.querySelector('span span').textContent=lines[1][0]
+    b.querySelector('strong').textContent=id===chosenPal()?'✓':''
+    drawBank(b.firstChild);dress(b.querySelector('svg'),id)
+  }
+  make(action||choose?'Cancel':'Got it','').autofocus=true
+  if(action)make(action,'yes').className='danger'
+  return new Promise(resolve=>{
+    d.onclose=()=>{d.remove();if(opener?.isConnected)opener.focus({preventScroll:true});resolve(d.returnValue||'')}
+    document.body.append(d);localize(d);d.showModal()
+  })
+}
+const ask=async(message,action='Delete')=>(await pop('Just checking',message,action))==='yes'
+const tell=message=>pop('Something went wrong',message)
+function palPicker(target){
+  const b=document.createElement('button')
+  b.className='pal-picker';b.type='button'
+  b.innerHTML='<span>Choose a mascot</span> · <b></b> ▾'
+  b.querySelector('b').textContent=pals[chosenPal()][0][0]
+  b.onclick=async()=>{
+    const id=await pop('Choose a mascot','', '',true)
+    if(!id)return
+    try{localStorage.setItem(palKey(),id)}catch{return tell('Storage unavailable')}
+    b.querySelector('b').textContent=pals[id][0][0]
+    const buddy=root.querySelector('#buddy-button')
+    if(buddy){dress(buddy.querySelector('svg'),id);buddy.click()}
+  }
+  target.append(b)
+}
+
+function mascotAction(){
   const svg=root.querySelector('.buddy')
   const button=document.createElement('button')
   button.type='button'
@@ -3749,11 +3855,15 @@ function mascotAction(message){
   bubble.setAttribute('role','status')
   button.append(bubble)
   let i=0,timer
-  const lines=['Every coin counts!','Got a goal? Start small.','Tea break, boss?','Check your monthly balance.']
-  if(message&&message!==lines[0])lines.unshift(message)
+  dress(svg,chosenPal())
+  let last
   button.onclick=()=>{
     clearTimeout(timer)
-    bubble.textContent=lines[i++%lines.length]
+    const id=svg.dataset.pal
+    if(last!==id){i=0;last=id}
+    const mood=button.dataset.mood
+    const sequence=mood==='oops'?[4,1,2,3]:mood==='yay'?[5,1,2,3]:[1,2,3]
+    bubble.textContent=pals[id][sequence[i++%sequence.length]][0]
     button.classList.remove('happy')
     void button.offsetWidth
     button.classList.add('happy')
@@ -3790,8 +3900,8 @@ function analytics(box,expenses,income,chosen){
   <label>Date<input type="date" required name="day" value="${new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})}"></label>
   <button>Save income</button></form></details>
   <div class="credits">${credits.map(r=>`<article class="line"><b data-original>${escapeText(r.title)}</b><span>${escapeText(r.day)}</span><b>+${money(r.amount)}</b><button data-credit="${Number(r.id)}">Delete</button></article>`).join('')}</div>`
-  panel.querySelectorAll('[data-credit]').forEach(b=>b.onclick=()=>{
-    if(confirm(translate('Delete this income?')))update({action:'delete',id:Number(b.dataset.credit)},period)
+  panel.querySelectorAll('[data-credit]').forEach(b=>b.onclick=async()=>{
+    if(await ask(translate('Delete this income?')))update({action:'delete',id:Number(b.dataset.credit)},period)
   })
   panel.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
     chosen.value=b.dataset.period
