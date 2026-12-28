@@ -103,19 +103,25 @@ function login(){
   mountScreen('login')
   const $ = id=>document.getElementById(id)
   const status = root.querySelector('[role=status]')
-  let mobile = false, phone = ''
-  function choose(isMobile) {
-    mobile = isMobile
-    phone = ''
+  let mobile=false,pending=null,busy=false
+  const identity=$('identity'),contact=$('contact'),otp=$('mail-code')
+  function choose(mode){
+    if(busy)return
+    mobile=mode
+    pending=null
     $('email').classList.toggle('active',!mobile)
     $('phone').classList.toggle('active',mobile)
-    $('identity').type = mobile?'tel':'email'
-    $('identity').autocomplete = mobile?'tel':'email'
-    $('identity').value = ''
-    $('identity').placeholder = mobile?'+91 98765 43210':'you@example.com'
-    $('caption').textContent = mobile?'Mobile number':'Email ID'
-    $('send').textContent = mobile?'Send OTP':'Email me a sign-in link'
-    status.textContent = ''
+    $('email').setAttribute('aria-pressed',String(!mobile))
+    $('phone').setAttribute('aria-pressed',String(mobile))
+    $('contact-box').hidden=!mobile
+    contact.disabled=!mobile
+    contact.value=''
+    identity.hidden=identity.disabled=false
+    $('code-box').hidden=otp.disabled=true
+    otp.value=''
+    $('send').textContent=mobile?'Email me a code':'Email me a sign-in link'
+    status.textContent=''
+    deck.refresh(true)
   }
   choose(false)
   const passkey=document.createElement('button')
@@ -128,12 +134,9 @@ function login(){
     $('google').disabled=true
     $('google').textContent='Google · Setup pending'
   }
-  if(!config.phone){
-    $('phone').disabled=true
-    $('phone').innerHTML='Mobile <span class="soon">Coming soon</span>'
-  } else {
+  if(config.emailOtp){
     $('phone').disabled=false
-    $('phone').textContent='Mobile'
+    $('phone').textContent='Mobile + Email'
   }
   if(!config.smtp){
     const note=document.createElement('aside')
@@ -142,13 +145,16 @@ function login(){
   }
   $('email').onclick=()=>choose(false)
   $('phone').onclick=()=>choose(true)
+  $('edit-contact').onclick=()=>choose(true)
   async function submit(fn){
     if (!client) {status.textContent='Authentication service is not configured.';return}
+    if(busy)return
+    busy=true
     const buttons=root.querySelectorAll('button:not(:disabled)')
     buttons.forEach(b=>b.disabled=true)
     status.textContent='Please wait…'
     try{await during('Signing in…',fn)}catch(error){status.textContent=error.message}
-    finally{buttons.forEach(b=>b.disabled=false)}
+    finally{busy=false;buttons.forEach(b=>b.disabled=false);deck.refresh()}
   }
   $('google').onclick=()=>submit(async()=>{
     const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:base}})
@@ -157,26 +163,47 @@ function login(){
   $('auth').onsubmit=event=>{
     event.preventDefault()
     submit(async()=>{
-      const value=$('identity').value.trim()
-      if(phone){
-        const {error}=await client.auth.verifyOtp({phone,token:value,type:'sms'})
-        if(error)throw error
+      if(pending){
+        const {email,number}=pending
+        const {data,error}=await client.auth.verifyOtp({email,token:otp.value.trim(),type:'email'})
+        if(error){otp.value='';throw error}
+        if(!data?.session||data.user?.email?.toLowerCase()!==email)throw Error('Please sign in again.')
+        // Contact metadata only. Never use an unverified number for account lookup or recovery.
+        const saved=data.user.user_metadata?.gullak_contact
+        if(saved&&saved!==number){
+          await pop('Mobile number','Your email is verified. Your existing mobile number was kept.')
+        }else if(!saved){
+          try{
+            const result=await client.auth.updateUser({data:{gullak_contact:number}})
+            if(result.error)throw result.error
+          }catch{await pop('Mobile number','Signed in, but the mobile number could not be saved.')}
+        }
         location.replace(base+'#home')
         return
       }
-      let number=value.replace(/[\s()-]/g,'')
-      if(mobile && /^\d{10}$/.test(number))number='+91'+number
-      if(mobile && !/^\+[1-9]\d{7,14}$/.test(number))throw Error('Enter 10 Indian digits or include your country code.')
-      const {error}=await client.auth.signInWithOtp(mobile?{phone:number}:{email:value.trim().toLowerCase(),options:{emailRedirectTo:base}})
-      if(error)throw error
+      const email=identity.value.trim().toLowerCase()
+      let number=contact.value.replace(/[\s()-]/g,'')
+      if(mobile){
+        if(/^\d{10}$/.test(number))number='+91'+number
+        if(!/^\+[1-9]\d{7,14}$/.test(number)||number.startsWith('+91')&&!/^\+91[6-9]\d{9}$/.test(number))throw Error('Enter a valid mobile number with country code.')
+      }
+      identity.readOnly=contact.readOnly=true
+      try{
+        const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:base}})
+        if(error)throw error
+      }finally{identity.readOnly=contact.readOnly=false}
       if(!mobile){status.textContent='Check your inbox for a sign-in link.';return}
-      phone=number
-      $('caption').textContent='SMS code'
-      $('identity').value=''
-      $('identity').autocomplete='one-time-code'
-      $('identity').placeholder='Enter OTP'
+      pending={email,number}
+      $('contact-box').hidden=contact.disabled=identity.hidden=identity.disabled=true
+      $('code-box').hidden=otp.disabled=false
       $('send').textContent='Verify & sign in'
-      status.textContent='Code sent to '+phone+'. Select Mobile number to start again.'
+      status.textContent=''
+      const address=document.createElement('bdi')
+      address.dataset.original=''
+      address.textContent=email
+      status.append('Code sent to',' ',address)
+      deck.refresh(true)
+      otp.focus()
     })
   }
 }
@@ -635,6 +662,18 @@ document.addEventListener('click',event=>{
 },true)
 // The shell stays put. Only the selected section participates in layout.
 const screenLabels=[
+ ['Mobile + Email','मोबाइल + ईमेल','Mobile + Email'],
+ ['Mobile number','मोबाइल नंबर','Mobile number'],
+ ['Email me a code','ईमेल पर कोड भेजें','Email pe code bhejo'],
+ ['Email OTP','ईमेल का कोड','Email wala OTP'],
+ ['Verify & sign in','कोड जाँचें और लॉग इन करें','Code check karo'],
+ ['Code sent to','कोड यहाँ भेजा गया','Code gaya'],
+ ['Start again','फिर से शुरू करें','Dobara shuru karo'],
+ ['Only your email is verified. Your number is saved as a contact.','सिर्फ़ ईमेल की पुष्टि होगी। नंबर संपर्क के लिए रहेगा।','Email verify hoga. Number contact ke liye save hoga.'],
+ ['Enter a valid mobile number with country code.','देश के कोड के साथ सही नंबर डालें।','Country code ke saath sahi number daalo.'],
+ ['Your email is verified. Your existing mobile number was kept.','ईमेल की पुष्टि हुई। पुराना नंबर रखा गया।','Email verified. Purana number hi rakha hai.'],
+ ['Signed in, but the mobile number could not be saved.','लॉग इन हुआ पर नंबर सेव नहीं हुआ।','Login ho gaya par number save nahi hua.'],
+
  ['Group polls','टोली का मतदान','Gang ki voting'],['Purchase or budget proposal','खरीद या बजट का प्रस्ताव','Kya khareedein, kitna kharch karein?'],
  ['₹500 per person for dinner?','खाने के लिए ₹500 प्रति व्यक्ति?','Dinner ka ₹500 per head?'],
  ['Create poll','मतदान शुरू करें','Voting shuru karo'],['Close poll','मतदान बंद करें','Voting band karo'],['Closed','मतदान समाप्त','Voting khatam'],
@@ -4036,7 +4075,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=9',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=10',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
