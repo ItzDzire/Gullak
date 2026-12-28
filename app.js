@@ -144,7 +144,12 @@ function login(){
     $('auth').after(note)
   }
   $('email').onclick=()=>choose(false)
-  $('phone').onclick=()=>choose(true)
+  if(config.phonePassword){
+    $('phone').disabled=false
+    $('phone').textContent='Mobile'
+    $('phone').setAttribute('aria-haspopup','dialog')
+    $('phone').onclick=()=>mobileAccess()
+  }else $('phone').onclick=()=>choose(true)
   $('edit-contact').onclick=()=>choose(true)
   async function submit(fn){
     if (!client) {status.textContent='Authentication service is not configured.';return}
@@ -268,6 +273,12 @@ function showProfile(){
   '<p>Group members can see your display name. Your avatar stays private.</p><button>Save profile</button><div role="status" aria-live="polite"></div></form></div>'
   setupPasskey(root.querySelector('#enroll'),root.querySelector('#key-result'),true)
   palPicker(root.querySelector('.identity-card'))
+  if(config.phonePassword&&!current.phone_confirmed_at){
+    const link=document.createElement('button')
+    link.type='button';link.id='link-number';link.textContent='Link mobile number'
+    link.onclick=()=>mobileAccess(true)
+    root.querySelector('#enroll').after(link)
+  }
   const form=root.querySelector('#profile-form')
   const status=form.querySelector('[role=status]')
   const button=form.querySelector('button')
@@ -662,6 +673,7 @@ document.addEventListener('click',event=>{
 },true)
 // The shell stays put. Only the selected section participates in layout.
 const screenLabels=[
+ ['Link mobile number','मोबाइल नंबर जोड़ें','Number jodo'],
  ['Mobile + Email','मोबाइल + ईमेल','Mobile + Email'],
  ['Mobile number','मोबाइल नंबर','Mobile number'],
  ['Email me a code','ईमेल पर कोड भेजें','Email pe code bhejo'],
@@ -4075,7 +4087,7 @@ function setupApp(){
     }
   }
   install.hidden=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=10',{scope:'./'}).catch(()=>{})
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./config.js?worker=11',{scope:'./'}).catch(()=>{})
 }
 function privateView(){
   const toggle=document.querySelector('#privacy')
@@ -4525,4 +4537,147 @@ function groupPolls(code){
     if(question)run('create',{question})
   }
   panel.load=panel.querySelector('button').onclick=()=>run('list')
+}
+
+// Provider-neutral mobile UI. Enable phonePassword only after configuring
+// Supabase Phone, SMS delivery, phone confirmations and rate limits.
+function mobileAccess(link=false){
+  if(!config.phonePassword||!client||document.querySelector('#mobile-access'))return
+  const dialog=document.createElement('dialog')
+  dialog.id='mobile-access'
+  dialog.className='g-pop'
+  dialog.setAttribute('aria-labelledby','mobile-title')
+  document.body.append(dialog)
+  let phone='',stage='',pending=false,verification=null,verifiedId='',reset=false
+  const t=chooseText
+  const loginLabel=t('Mobile sign-in','मोबाइल से लॉग इन','Mobile se login')
+  const register=t('Create account','खाता बनाएं','Naya account')
+  const recovery=t('Forgot password?','पासवर्ड भूल गए?','Password bhool gaye?')
+  const connect=t('Link mobile number','मोबाइल नंबर जोड़ें','Number jodo')
+  const save=t('Save password','पासवर्ड सेव करें','Password save karo')
+  const verify=t('Verify code','कोड जाँचें','Code check karo')
+  const send=t('Send SMS code','एसएमएस कोड भेजें','SMS code bhejo')
+  const back=t('Back','वापस','Wapas')
+  const close=t('Close','बंद करें','Band karo')
+  const numberField='<label>'+t('Mobile number','मोबाइल नंबर','Mobile number')+'<input required type="tel" name="number" autocomplete="username" maxlength="24" placeholder="+91 98765 43210"></label>'
+  const passwordField=(name,label,create)=>'<label>'+label+'<input type="password" required name="'+name+'" autocomplete="'+(create?'new-password':'current-password')+'" '+(create?'minlength="12"':'')+'></label>'
+  const goHome=()=>{dialog.close();location.replace(base+'#home')}
+  function clear(){
+    verification?.stopAutoRefresh?.()
+    verification=null;verifiedId=''
+  }
+  dialog.oncancel=e=>{if(pending)e.preventDefault()}
+  dialog.onclose=()=>{clear();dialog.remove()}
+  function draw(next){
+    stage=next
+    let title,content='',submit='',links=''
+    const action=(key,label)=>'<button type="button" data-next="'+key+'">'+label+'</button>'
+    if(stage==='login'){
+      clear()
+      title=loginLabel;submit=t('Sign in','लॉग इन करें','Login karo')
+      content=numberField+passwordField('password',t('Password','पासवर्ड','Password'),false)
+      links=action('register',register)+action('recover',recovery)
+    }else if(['register','recover','link'].includes(stage)){
+      clear()
+      reset=stage==='recover'
+      title=link?connect:reset?recovery:register
+      submit=send
+      content=numberField+'<p>'+(link?t('Keep your current account and expenses.','आपका खाता और खर्चे वही रहेंगे।','Account aur kharche wahi rahenge.'):reset?t('Verify your number to reset your password.','पासवर्ड बदलने के लिए नंबर सत्यापित करें।','Password badalne ke liye number verify karo.'):t('Already use Google or email? Sign in first and link your number in Profile.','पहले से खाता है? लॉग इन करके प्रोफ़ाइल में नंबर जोड़ें।','Pehle se account hai? Login karke Profile mein number jodo.'))+'</p>'
+      if(!link)links=action('login',back)
+    }else if(stage==='otp'){
+      title=t('Check your SMS','एसएमएस देखें','SMS dekho');submit=verify
+      content='<p dir="ltr">'+escapeText(phone)+'</p><label>'+t('One-time code','एक बार का कोड','OTP')+'<input name="code" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10"></label>'
+      links=action(link?'link':reset?'recover':'register',t('Change number or resend','नंबर बदलें या फिर भेजें','Number badlo ya dobara bhejo'))
+    }else if(stage==='password'){
+      title=reset?t('Reset password','पासवर्ड बदलें','Password badlo'):t('Create a password','पासवर्ड बनाएं','Password banao')
+      submit=save
+      content='<input type="hidden" autocomplete="username" value="'+escapeText(phone)+'">'+passwordField('password',t('New password · 12+ characters','नया पासवर्ड · कम से कम 12 अक्षर','Naya password · 12+ characters'),true)+passwordField('confirm',t('Repeat password','पासवर्ड दोहराएं','Phir se password daalo'),true)
+    }else{
+      title=t('Mobile number linked','मोबाइल नंबर जुड़ गया','Number jud gaya')
+      content='<p>'+t('Next time, use your number and password.','अगली बार नंबर और पासवर्ड से लॉग इन करें।','Ab number aur password se login karo.')+'</p>'
+      links=action('done',close)
+    }
+    dialog.innerHTML='<div class="pop-band"></div><div class="line"><h3 id="mobile-title">'+title+'</h3><button type="button" aria-label="'+close+'" data-next="close">×</button></div><form>'+content+'<p role="status" aria-live="polite"></p>'+(submit?'<button type="submit">'+submit+'</button>':'')+'</form><div class="pop-actions">'+links+'</div>'
+    const f=dialog.querySelector('form')
+    if(f.elements.number)f.elements.number.value=phone
+    dialog.querySelectorAll('[data-next]').forEach(b=>b.onclick=()=>{
+      if(pending)return
+      if(f.elements.number)phone=f.elements.number.value
+      if(['close','done'].includes(b.dataset.next))dialog.close()
+      else draw(b.dataset.next)
+    })
+    f.onsubmit=async e=>{
+      e.preventDefault()
+      if(pending||!submit)return
+      pending=true
+      const status=f.querySelector('[role=status]')
+      const controls=dialog.querySelectorAll('input,button')
+      controls.forEach(el=>el.disabled=true)
+      status.textContent=t('Please wait…','ज़रा रुकें…','Ek minute…')
+      try{await processStep(f.elements)}
+      catch(err){
+        status.textContent=err.message
+        if(f.elements.code)f.elements.code.value=''
+        status.scrollIntoView?.({block:'nearest'})
+      }finally{pending=false;controls.forEach(el=>el.disabled=false)}
+    }
+    dialog.scrollTop=0
+    f.querySelector('input:not([type=hidden])')?.focus({preventScroll:true})
+  }
+  function check(result){
+    if(result.error)throw result.error
+    return result.data
+  }
+  async function processStep(fields){
+    if(fields.number){
+      phone=fields.number.value.replace(/[\s()-]/g,'')
+      if(/^\d{10}$/.test(phone))phone='+91'+phone
+      if(!/^\+[1-9]\d{7,14}$/.test(phone)||phone.startsWith('+91')&&!/^\+91[6-9]\d{9}$/.test(phone))throw Error(translate('Enter a valid mobile number with country code.'))
+    }
+    if(stage==='login'){
+      const {data,error}=await client.auth.signInWithPassword({phone,password:fields.password.value})
+      if(error||!data?.session)throw Error(t('Sign-in failed. Check your number and password.','नंबर और पासवर्ड जाँचें।','Number aur password check karo.'))
+      return goHome()
+    }
+    if(stage==='link'){
+      check(await client.auth.updateUser({phone}))
+      return draw('otp')
+    }
+    if(stage==='register'||stage==='recover'){
+      // Keep the OTP session out of persistent storage until password setup succeeds.
+      verification=window.supabase.createClient(config.url,config.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'gullak-mobile-setup'}}).auth
+      check(await verification.signInWithOtp({phone,options:{shouldCreateUser:!reset,channel:'sms'}}))
+      return draw('otp')
+    }
+    if(stage==='otp'){
+      const data=check(await (link?client.auth:verification).verifyOtp({phone,token:fields.code.value,type:link?'phone_change':'sms'}))
+      const user=data?.user
+      if(!user?.id||!user.phone_confirmed_at||user.phone?.replace(/^\+/,'')!==phone.slice(1)||(link?user.id!==current.id:!data.session))throw Error(t('Could not verify this number.','नंबर सत्यापित नहीं हुआ।','Number verify nahi hua.'))
+      verifiedId=user.id
+      if(!link&&!reset&&user.user_metadata?.gullak_password_set){
+        draw('login')
+        dialog.querySelector('[role=status]').textContent=t('Already registered. Sign in or reset your password.','पहले से खाता है। लॉग इन करें या पासवर्ड बदलें।','Account hai. Login karo ya password reset karo.')
+        return
+      }
+      return draw('password')
+    }
+    if(stage==='password'&&verifiedId){
+      const password=fields.password.value
+      if(password.length<12||password!==fields.confirm.value)throw Error(t('Use 12 or more characters and match both passwords.','दोनों पासवर्ड एक जैसे और कम से कम 12 अक्षर के हों।','Dono passwords same rakho, 12+ characters.'))
+      const auth=link?client.auth:verification
+      const session=check(await auth.getSession()).session
+      if(session?.user.id!==verifiedId)throw Error(t('Session changed. Start again.','फिर से शुरू करें।','Dobara shuru karo.'))
+      const {user}=check(await auth.updateUser({password,data:{gullak_password_set:true}}))
+      if(user.id!==verifiedId)throw Error('Session changed.')
+      fields.password.value=fields.confirm.value=''
+      if(link){current=user;document.getElementById('link-number')?.remove();return draw('done')}
+      const signed=check(await auth.getSession()).session
+      if(!signed||signed.user.id!==verifiedId)return draw('login')
+      const result=await client.auth.setSession({access_token:signed.access_token,refresh_token:signed.refresh_token})
+      if(result.error||!result.data?.session)return draw('login')
+      goHome()
+    }
+  }
+  draw(link?'link':'login')
+  dialog.showModal()
 }
