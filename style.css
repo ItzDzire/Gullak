@@ -1337,3 +1337,17 @@ body.home-screen{
 @keyframes coinPot{0%,100%{opacity:0;scale:.65}12%,80%{opacity:1;scale:1}55%{scale:1.07 .95}}
 @media(prefers-reduced-motion:reduce){.coin-flight{display:none}}
 body.still .coin-flight{display:none}
+
+/* Mobile sign-in uses the same themed dialog as other account actions. */
+#mobile-access form{background:none;border:0;box-shadow:none;padding:0;margin:0;text-align:left}
+#mobile-access .line{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:10px}
+#mobile-access h3{margin:0;text-align:left}
+#mobile-access .line button{padding:5px;min-width:40px;min-height:40px;font-size:21px}
+#mobile-access label{display:block;margin:10px 0;color:inherit;font-weight:700}
+#mobile-access input{background:var(--menu-hot);color:var(--menu-ink);font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--menu-edge);border-radius:11px;margin:4px 0;width:100%}
+#mobile-access p{font-size:14px;margin:8px 0 14px}
+#mobile-access [type=submit]{width:100%;background:#126747;color:#fff}
+#mobile-access .pop-actions{margin-top:14px;gap:8px}
+#mobile-access .pop-actions button{flex:1 1 auto;font-size:14px;padding:8px 10px;box-shadow:none;min-height:42px}
+#mobile-access input[autocomplete=one-time-code]{font:700 22px monospace;text-align:center;letter-spacing:.15em}
+#desk #root #link-number{margin-top:14px}
